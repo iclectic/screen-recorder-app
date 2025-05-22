@@ -8,8 +8,8 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
-      contextIsolation: true
-    }
+      contextIsolation: true,
+    },
   });
   win.loadFile(path.join(__dirname, '../public/index.html'));
   // Uncomment for devtools: win.webContents.openDevTools();
