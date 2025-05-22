@@ -11,7 +11,7 @@ function createWindow() {
       contextIsolation: true,
     },
   });
-  win.loadFile(path.join(__dirname, '../public/index.html'));
+  win.loadFile(path.join(__dirname, '../dist/index.html'));
   // Uncomment for devtools: win.webContents.openDevTools();
 }
 

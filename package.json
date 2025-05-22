@@ -1,7 +1,7 @@
 {
   "name": "screen-recorder-app",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "build/main.js",
   "scripts": {
     "start": "npm run build && electron .",
     "build": "webpack --mode production",
