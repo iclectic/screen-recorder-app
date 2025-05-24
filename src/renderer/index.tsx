@@ -5,13 +5,17 @@ import { login as apiLogin, logout as apiLogout, AuthResponse } from './api/auth
 
 const TOKEN_KEY = 'autoadvise_token';
 
+const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+
 const App = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [token, setToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
+  const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
+  const timeoutRef = React.useRef<number | null>(null);
 
-  // On mount, check for existing token
+  // Detect authentication state changes and session persistence
   useEffect(() => {
     const storedToken = sessionStorage.getItem(TOKEN_KEY);
     const storedUsername = sessionStorage.getItem('autoadvise_user');
@@ -20,6 +24,29 @@ const App = () => {
       setUsername(storedUsername);
     }
   }, []);
+
+  // Session timeout logic
+  useEffect(() => {
+    if (token) {
+      const resetTimeout = () => {
+        if (timeoutRef.current) {
+          window.clearTimeout(timeoutRef.current);
+        }
+        timeoutRef.current = window.setTimeout(() => {
+          setTimeoutMsg('Session timed out due to inactivity. Please log in again.');
+          handleLogout();
+        }, SESSION_TIMEOUT_MS);
+      };
+      // Listen for user activity
+      const events = ['mousemove', 'keydown', 'mousedown', 'touchstart'];
+      events.forEach((event) => window.addEventListener(event, resetTimeout));
+      resetTimeout();
+      return () => {
+        if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+        events.forEach((event) => window.removeEventListener(event, resetTimeout));
+      };
+    }
+  }, [token]);
 
   const handleLogin = async (username: string, password: string) => {
     setLoading(true);
@@ -50,7 +77,14 @@ const App = () => {
   };
 
   if (!token) {
-    return <Login onLogin={handleLogin} error={error} loading={loading} />;
+    return (
+      <>
+        <Login onLogin={handleLogin} error={error || timeoutMsg || undefined} loading={loading} />
+        {timeoutMsg && (
+          <div style={{ color: 'red', textAlign: 'center', marginTop: 12 }}>{timeoutMsg}</div>
+        )}
+      </>
+    );
   }
 
   return (
