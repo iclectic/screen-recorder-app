@@ -1,30 +1,69 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import Login from './components/Login';
+import { login as apiLogin, logout as apiLogout, AuthResponse } from './api/auth';
+
+const TOKEN_KEY = 'autoadvise_token';
 
 const App = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
+
+  // On mount, check for existing token
+  useEffect(() => {
+    const storedToken = sessionStorage.getItem(TOKEN_KEY);
+    const storedUsername = sessionStorage.getItem('autoadvise_user');
+    if (storedToken && storedUsername) {
+      setToken(storedToken);
+      setUsername(storedUsername);
+    }
+  }, []);
 
   const handleLogin = async (username: string, password: string) => {
     setLoading(true);
     setError(undefined);
-    // TODO: Replace with real authentication logic
-    await new Promise((res) => setTimeout(res, 1000));
-    if (username === 'user' && password === 'pass') {
-      setIsAuthenticated(true);
-    } else {
-      setError('Invalid credentials.');
+    try {
+      const res: AuthResponse = await apiLogin(username, password);
+      setToken(res.token);
+      setUsername(res.username);
+      sessionStorage.setItem(TOKEN_KEY, res.token);
+      sessionStorage.setItem('autoadvise_user', res.username);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message || 'Login failed');
+      } else {
+        setError('Login failed');
+      }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
-  if (!isAuthenticated) {
+  const handleLogout = async () => {
+    await apiLogout();
+    setToken(null);
+    setUsername(null);
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem('autoadvise_user');
+  };
+
+  if (!token) {
     return <Login onLogin={handleLogin} error={error} loading={loading} />;
   }
 
-  return <h1>Screen Recorder App (Authenticated)</h1>;
+  return (
+    <div style={{ padding: 32 }}>
+      <h1>Screen Recorder App (Authenticated)</h1>
+      <p>
+        Welcome, <b>{username}</b>!
+      </p>
+      <button onClick={handleLogout} style={{ marginTop: 16, padding: 8 }}>
+        Logout
+      </button>
+    </div>
+  );
 };
 
 const container = document.getElementById('root');
