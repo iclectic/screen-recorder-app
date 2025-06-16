@@ -31,18 +31,48 @@ const App = () => {
   const [token, setToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   // On mount, try to load token from secure store
-  useEffect(() => {
+  async function setUserDetails () {
     if (window.electron && window.electron.ipcRenderer) {
-      window.electron.ipcRenderer.invoke('get-token', TOKEN_ACCOUNT).then((storedToken: string | null) => {
-        if (storedToken) setToken(storedToken);
-      });
-      window.electron.ipcRenderer.invoke('get-username').then((storedUser: string | null) => {
-        if (storedUser) setUsername(storedUser);
-      });
+      const storedToken = await window.electron.ipcRenderer.invoke('get-token', TOKEN_ACCOUNT) as string | null; 
+      if (storedToken) setToken(storedToken);
+
+     const storedUser = await window.electron.ipcRenderer.invoke('get-username') as string | null;
+     if (storedUser) setUsername(storedUser);
     }
+  }
+  useEffect(() => {
+    setUserDetails();
   }, []);
   const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
   const timeoutRef = React.useRef<number | null>(null);
+
+  // --- Session Timeout and Auto-Logout ---
+  useEffect(() => {
+    if (!token) return;
+
+    function handleActivity() {
+      // Reset the timer on any user activity
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = window.setTimeout(() => {
+        setToken(null);
+        setUsername(null);
+        setTimeoutMsg('Session timed out due to inactivity. Please log in again.');
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem('autoadvise_user');
+      }, SESSION_TIMEOUT_MS);
+    }
+
+    // List of events that indicate user activity
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
+    events.forEach(evt => window.addEventListener(evt, handleActivity));
+    handleActivity(); // Start timer on mount
+
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      events.forEach(evt => window.removeEventListener(evt, handleActivity));
+    };
+  }, [token]);
+
   const [events, setEvents] = useState<AdviseEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
