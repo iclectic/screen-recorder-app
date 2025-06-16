@@ -2,8 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import Login from './components/Login';
 import { login as apiLogin, logout as apiLogout, AuthResponse } from './api/auth';
+// Access ipcRenderer via contextBridge (window.electron.ipcRenderer)
+declare global {
+  interface Window {
+    electron: {
+      ipcRenderer: {
+        invoke: (...args: unknown[]) => Promise<unknown>;
+      };
+    };
+  }
+}
+
+import { fetchEvents, Event as AdviseEvent } from './api/events';
+import EventList from './components/EventList';
+import RecordingScreen from './components/RecordingScreen';
+import ActiveRecording from './components/ActiveRecording';
+import UploadDialog from './components/UploadDialog';
+import NotificationSettings from './components/NotificationSettings';
 
 const TOKEN_KEY = 'autoadvise_token';
+const TOKEN_ACCOUNT = 'autoadvise_user';
 
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -12,8 +30,29 @@ const App = () => {
   const [error, setError] = useState<string | undefined>();
   const [token, setToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
+  // On mount, try to load token from secure store
+  useEffect(() => {
+    if (window.electron && window.electron.ipcRenderer) {
+      window.electron.ipcRenderer.invoke('get-token', TOKEN_ACCOUNT).then((storedToken: string | null) => {
+        if (storedToken) setToken(storedToken);
+      });
+      window.electron.ipcRenderer.invoke('get-username').then((storedUser: string | null) => {
+        if (storedUser) setUsername(storedUser);
+      });
+    }
+  }, []);
   const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
   const timeoutRef = React.useRef<number | null>(null);
+  const [events, setEvents] = useState<AdviseEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+  const [recordingEventId, setRecordingEventId] = useState<string | null>(null);
+  
+  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
+  const [showUpload, setShowUpload] = useState(false);
+  const [reminderMinutes, setReminderMinutes] = useState(5);
+  const reminderTimeouts = React.useRef<NodeJS.Timeout[]>([]);
 
   // Detect authentication state changes and session persistence
   useEffect(() => {
@@ -55,8 +94,10 @@ const App = () => {
       const res: AuthResponse = await apiLogin(username, password);
       setToken(res.token);
       setUsername(res.username);
-      sessionStorage.setItem(TOKEN_KEY, res.token);
-      sessionStorage.setItem('autoadvise_user', res.username);
+      if (window.electron && window.electron.ipcRenderer) {
+        window.electron.ipcRenderer.invoke('save-token', TOKEN_ACCOUNT, res.token);
+        window.electron.ipcRenderer.invoke('save-username', res.username);
+      }
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message || 'Login failed');
@@ -72,8 +113,116 @@ const App = () => {
     await apiLogout();
     setToken(null);
     setUsername(null);
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem('autoadvise_user');
+    if (window.electron && window.electron.ipcRenderer) {
+      window.electron.ipcRenderer.invoke('delete-token', TOKEN_ACCOUNT);
+      window.electron.ipcRenderer.invoke('delete-username');
+    }
+  };
+
+  // Poll for events every 60 seconds
+  useEffect(() => {
+    let pollInterval: NodeJS.Timeout | null = null;
+    const fetchAndSet = () => {
+      if (token) {
+        setEventsLoading(true);
+        setEventsError(null);
+        fetchEvents()
+          .then(setEvents)
+          .catch(() => setEventsError('Failed to fetch events'))
+          .finally(() => setEventsLoading(false));
+      } else {
+        setEvents([]);
+      }
+    };
+    fetchAndSet();
+    if (token) {
+      pollInterval = setInterval(fetchAndSet, 60000);
+    }
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [token]);
+
+  // Schedule meeting reminders
+  useEffect(() => {
+    // Clear old timeouts
+    reminderTimeouts.current.forEach(t => clearTimeout(t));
+    reminderTimeouts.current = [];
+    if (!events.length || !('Notification' in window)) return;
+    // Request permission if needed
+    if (Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+    const now = Date.now();
+    events.forEach(event => {
+      const eventTime = new Date(event.scheduledTime).getTime();
+      const notifyTime = eventTime - reminderMinutes * 60 * 1000;
+      if (notifyTime > now) {
+        const timeout = setTimeout(() => {
+          // In-app notification
+          alert(`Reminder: "${event.title}" starts in ${reminderMinutes} minutes!`);
+          // System notification
+          if (Notification.permission === 'granted') {
+            new Notification('Meeting Reminder', {
+              body: `${event.title} starts in ${reminderMinutes} minutes.`
+            });
+          }
+        }, notifyTime - now);
+        reminderTimeouts.current.push(timeout);
+      }
+    });
+    return () => {
+      reminderTimeouts.current.forEach(t => clearTimeout(t));
+      reminderTimeouts.current = [];
+    };
+  }, [events, reminderMinutes]);
+
+  const handleRecord = (eventId: string) => {
+    setRecordingEventId(eventId);
+  };
+
+  const handleCancelRecording = () => {
+    setRecordingEventId(null);
+    
+  };
+
+  const handleStartRecording = async (options: {
+  displayMediaOptions: DisplayMediaStreamOptions;
+  audioSource: 'system' | 'mic' | 'both' | 'none';
+}) => {
+    
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia(options.displayMediaOptions);
+      setActiveStream(stream);
+    } catch {
+      alert('Could not start screen recording.');
+      setRecordingEventId(null);
+      
+    }
+  };
+
+  const handleRecordingStop = (blob: Blob) => {
+    setRecordedBlob(blob);
+    setActiveStream(null);
+    setRecordingEventId(null);
+    
+    setShowUpload(true);
+    // Optionally: trigger download
+    // const url = URL.createObjectURL(blob);
+    // const a = document.createElement('a');
+    // a.href = url;
+    // a.download = 'recording.webm';
+    // a.click();
+    // URL.revokeObjectURL(url);
+  };
+
+  const handleRecordingCancel = () => {
+    if (activeStream) {
+      activeStream.getTracks().forEach((track) => track.stop());
+    }
+    setActiveStream(null);
+    setRecordingEventId(null);
+    
   };
 
   if (!token) {
@@ -87,15 +236,64 @@ const App = () => {
     );
   }
 
+  // If actively recording, show ActiveRecording
+  if (activeStream) {
+    return (
+      <ActiveRecording
+        stream={activeStream}
+        onStop={handleRecordingStop}
+        onCancel={handleRecordingCancel}
+      />
+    );
+  }
+
+  // After recording, prompt for upload
+  if (showUpload && recordedBlob) {
+    return (
+      <UploadDialog
+        file={recordedBlob}
+        onClose={() => {
+          setShowUpload(false);
+          // Purge the temporary recording blob after upload or user cancellation
+          if (recordedBlob) {
+            if (typeof recordedBlob !== 'string' && 'close' in recordedBlob && typeof recordedBlob.close === 'function') {
+              // For FileSystemFileHandle or similar, close explicitly
+              recordedBlob.close();
+            }
+          }
+          setRecordedBlob(null);
+        }}
+      />
+    );
+  }
+
+  // If "Record Now" was clicked, show the recording screen
+  if (recordingEventId) {
+    const event = events.find(e => e.id === recordingEventId);
+    return (
+      <RecordingScreen
+        eventTitle={event ? event.title : 'Event'}
+        onCancel={handleCancelRecording}
+        onStart={handleStartRecording}
+      />
+    );
+  }
+
   return (
-    <div style={{ padding: 32 }}>
-      <h1>Screen Recorder App (Authenticated)</h1>
-      <p>
-        Welcome, <b>{username}</b>!
-      </p>
-      <button onClick={handleLogout} style={{ marginTop: 16, padding: 8 }}>
-        Logout
-      </button>
+    <div style={{ padding: 32, maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h1>Screen Recorder Events</h1>
+        <button onClick={handleLogout} style={{ marginLeft: 16, padding: 8 }}>Logout</button>
+      </div>
+      <p>Welcome, <b>{username}</b>!</p>
+      <NotificationSettings minutesBefore={reminderMinutes} onChange={setReminderMinutes} />
+      {eventsLoading ? (
+        <div style={{ marginTop: 32 }}>Loading events...</div>
+      ) : eventsError ? (
+        <div style={{ color: 'red', marginTop: 32 }}>{eventsError}</div>
+      ) : (
+        <EventList events={events} onRecord={handleRecord} />
+      )}
     </div>
   );
 };

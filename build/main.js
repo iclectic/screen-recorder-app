@@ -1,42 +1,20 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
-Object.defineProperty(exports, "__esModule", { value: true });
-var electron_1 = require("electron");
-var path = __importStar(require("path"));
-function createWindow() {
-    var win = new electron_1.BrowserWindow({
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+const { app, BrowserWindow, ipcMain } = require('electron');
+const path = require('path');
+const keytar = require('keytar');
+let storedUsername = null;
+function createWindow(SERVICE) {
+    console.log('Creating main window...');
+    const win = new BrowserWindow({
         width: 1024,
         height: 768,
         webPreferences: {
@@ -46,16 +24,46 @@ function createWindow() {
         },
     });
     win.loadFile(path.join(__dirname, '../dist/index.html'));
-    // Uncomment for devtools: win.webContents.openDevTools();
+    win.webContents.openDevTools();
+    win.on('ready-to-show', () => {
+        console.log('Main window is ready to show.');
+    });
 }
-electron_1.app.whenReady().then(function () {
-    createWindow();
-    electron_1.app.on('activate', function () {
-        if (electron_1.BrowserWindow.getAllWindows().length === 0)
-            createWindow();
+console.log('Electron app starting...');
+app.whenReady().then(() => {
+    console.log('Electron app is ready.');
+    const SERVICE = app.getName();
+    createWindow(SERVICE);
+    // IPC for secure token storage
+    ipcMain.handle('save-token', (_event, account, token) => __awaiter(void 0, void 0, void 0, function* () {
+        yield keytar.setPassword(SERVICE, account, token);
+        return true;
+    }));
+    ipcMain.handle('get-token', (_event, account) => __awaiter(void 0, void 0, void 0, function* () {
+        return yield keytar.getPassword(SERVICE, account);
+    }));
+    ipcMain.handle('delete-token', (_event, account) => __awaiter(void 0, void 0, void 0, function* () {
+        yield keytar.deletePassword(SERVICE, account);
+        return true;
+    }));
+    // Username (not as sensitive, but keep in memory for demo)
+    ipcMain.handle('save-username', (_event, username) => __awaiter(void 0, void 0, void 0, function* () {
+        storedUsername = username;
+        return true;
+    }));
+    ipcMain.handle('get-username', (_event) => __awaiter(void 0, void 0, void 0, function* () {
+        return storedUsername;
+    }));
+    ipcMain.handle('delete-username', (_event) => __awaiter(void 0, void 0, void 0, function* () {
+        storedUsername = null;
+        return true;
+    }));
+    app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0)
+            createWindow(SERVICE);
     });
 });
-electron_1.app.on('window-all-closed', function () {
+app.on('window-all-closed', () => {
     if (process.platform !== 'darwin')
-        electron_1.app.quit();
+        app.quit();
 });

@@ -1,4 +1,5 @@
 // Mock authentication API for AutoAdvise
+// WARNING: In production, always use HTTPS for API endpoints to protect credentials and tokens.
 
 export interface AuthResponse {
   token: string;
