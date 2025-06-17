@@ -4,12 +4,16 @@ interface ActiveRecordingProps {
   stream: MediaStream;
   onStop: (blob: Blob) => void;
   onCancel: () => void;
+  onPause: () => void;
+  onResume: () => void;
+  isPaused: boolean;
 }
 
-const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCancel }) => {
+const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCancel, onPause, onResume, isPaused }) => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const [recording, setRecording] = useState(true);
-  const [paused, setPaused] = useState(false);
+  // removed local paused state, now controlled by parent
+
   const [timer, setTimer] = useState(0);
   const [chunks, setChunks] = useState<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -37,21 +41,8 @@ const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCan
      
   }, []);
 
-  const handlePause = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.pause();
-      setPaused(true);
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-  };
+  // Pause/Resume handled by parent via props
 
-  const handleResume = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'paused') {
-      mediaRecorderRef.current.resume();
-      setPaused(false);
-      timerRef.current = setInterval(() => setTimer((t) => t + 1), 1000);
-    }
-  };
 
   const handleStop = () => {
     if (mediaRecorderRef.current && recording) {
@@ -105,13 +96,13 @@ const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCan
         Note: You may see permission prompts from your operating system or browser. Please grant access to screen and audio for recording to work.
       </div>
       <div style={{ marginBottom: 16, fontSize: 18 }}>
-        <b>Status:</b> {paused ? 'Paused' : 'Recording'} | <b>Elapsed:</b> {formatTime(timer)}
+        <b>Status:</b> {isPaused ? 'Paused' : 'Recording'} | <b>Elapsed:</b> {formatTime(timer)}
       </div>
       <div style={{ display: 'flex', gap: 16 }}>
-        {!paused ? (
-          <button onClick={handlePause} style={{ padding: '8px 16px' }}>Pause</button>
+        {!isPaused ? (
+          <button onClick={onPause} style={{ padding: '8px 16px' }}>Pause</button>
         ) : (
-          <button onClick={handleResume} style={{ padding: '8px 16px' }}>Resume</button>
+          <button onClick={onResume} style={{ padding: '8px 16px' }}>Resume</button>
         )}
         <button onClick={handleStop} style={{ padding: '8px 16px', background: '#d32f2f', color: '#fff', border: 'none', borderRadius: 4 }}>Stop</button>
         <button onClick={onCancel} style={{ padding: '8px 16px', background: '#eee', border: 'none', borderRadius: 4 }}>Cancel</button>

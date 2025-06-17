@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { uploadChunk, completeUpload } from '../api/upload';
+import { uploadChunk, completeUpload, getUploadedChunks } from '../api/upload';
 import ErrorDialog from './ErrorDialog';
 
 interface UploadDialogProps {
@@ -10,6 +10,31 @@ interface UploadDialogProps {
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB
 
 const UploadDialog: React.FC<UploadDialogProps> = ({ file, onClose }) => {
+  // Generate or restore uploadId and lastUploadedChunk from localStorage
+  const [uploadId] = useState(() => {
+    const existing = localStorage.getItem('uploadState');
+    if (existing) {
+      const state = JSON.parse(existing);
+      if (state.fileName === file.name && state.fileSize === file.size) {
+        return state.uploadId;
+      }
+    }
+    // New upload
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem('uploadState', JSON.stringify({ uploadId: id, fileName: file.name, fileSize: file.size, lastChunk: -1 }));
+    return id;
+  });
+
+  // Restore last uploaded chunk if possible
+  useEffect(() => {
+    const existing = localStorage.getItem('uploadState');
+    if (existing) {
+      const state = JSON.parse(existing);
+      if (state.fileName === file.name && state.fileSize === file.size && typeof state.lastChunk === 'number') {
+        setLastUploadedChunk(state.lastChunk);
+      }
+    }
+  }, [file]);
   const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,11 +45,28 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ file, onClose }) => {
 
   const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
 
+  // Optionally, query backend for already uploaded chunks here using uploadId
+  // You can add a call like: const uploadedChunks = await getUploadedChunks(uploadId);
+
   const uploadFile = async (startChunk = lastUploadedChunk + 1) => {
     setUploading(true);
     setError(null);
     setCompleted(false);
+
+    // Query backend for already uploaded chunks
+    let uploadedChunks: number[] = [];
+    try {
+      uploadedChunks = await getUploadedChunks(uploadId);
+    } catch {
+      uploadedChunks = [];
+    }
+
     for (let i = startChunk; i < totalChunks; i++) {
+      if (uploadedChunks.includes(i)) {
+        setLastUploadedChunk(i);
+        setProgress(Math.round(((i + 1) / totalChunks) * 100));
+        continue; // skip already uploaded
+      }
       let success = false;
       let retries = 0;
       const maxRetries = 3;
@@ -33,7 +75,7 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ file, onClose }) => {
       const chunk = file.slice(start, end);
       while (!success && retries < maxRetries) {
         try {
-          await uploadChunk(chunk, i);
+          await uploadChunk(chunk, i, uploadId);
           success = true;
         } catch {
 
@@ -48,11 +90,20 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ file, onClose }) => {
       }
       setLastUploadedChunk(i);
       setProgress(Math.round(((i + 1) / totalChunks) * 100));
+      // Persist upload state in localStorage
+      localStorage.setItem('uploadState', JSON.stringify({
+        uploadId,
+        fileName: file.name,
+        fileSize: file.size,
+        lastChunk: i
+      }));
     }
-    await completeUpload();
+    await completeUpload(uploadId);
     setCompleted(true);
     setUploading(false);
     setRetryChunk(null);
+    // Clear upload state from localStorage
+    localStorage.removeItem('uploadState');
   };
 
   return (

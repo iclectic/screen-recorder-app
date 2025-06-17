@@ -101,6 +101,8 @@ const App = () => {
   const [showUpload, setShowUpload] = useState(false);
   const [reminderMinutes, setReminderMinutes] = useState(5);
   const reminderTimeouts = React.useRef<NodeJS.Timeout[]>([]);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   // --- Render Event List after login ---
   // Detect authentication state changes and session persistence
@@ -241,9 +243,30 @@ const App = () => {
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia(options.displayMediaOptions);
       setActiveStream(stream);
+      // Setup MediaRecorder for pause/resume
+      const recorder = new MediaRecorder(stream);
+      setMediaRecorder(recorder);
+      setIsPaused(false);
+      recorder.start();
+      // You can add event listeners for dataavailable, stop, etc. here if needed
     } catch {
       alert('Could not start screen recording.');
       setRecordingEventId(null);
+    }
+  };
+
+  // Pause/Resume Handlers
+  const handlePauseRecording = () => {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.pause();
+      setIsPaused(true);
+    }
+  };
+
+  const handleResumeRecording = () => {
+    if (mediaRecorder && mediaRecorder.state === "paused") {
+      mediaRecorder.resume();
+      setIsPaused(false);
     }
   };
 
@@ -288,6 +311,9 @@ const App = () => {
         stream={activeStream}
         onStop={handleRecordingStop}
         onCancel={handleRecordingCancel}
+        onPause={handlePauseRecording}
+        onResume={handleResumeRecording}
+        isPaused={isPaused}
       />
     );
   }
@@ -330,7 +356,7 @@ const App = () => {
       ) : (
         <>
           <div style={{ margin: 24, textAlign: 'right' }}>
-            {username && <div style={{marginBottom: 8}}> Welcome, {username}</div>}
+            {username && <div style={{ marginBottom: 8 }}> Welcome, {username}</div>}
             <button
               onClick={handleLogout}
               style={{ padding: '8px 16px', background: '#eee', border: 'none', borderRadius: 4 }}
@@ -341,7 +367,10 @@ const App = () => {
           {/* Event List */}
           <div style={{ maxWidth: 900, margin: '0 auto' }}>
             <h2 style={{ marginBottom: 0 }}>Upcoming Events</h2>
-            <NotificationSettings minutesBefore={reminderMinutes} onChange={(minutes) => setReminderMinutes(minutes)} />
+            <NotificationSettings
+              minutesBefore={reminderMinutes}
+              onChange={(minutes) => setReminderMinutes(minutes)}
+            />
             {eventsLoading && <div>Loading events...</div>}
             {eventsError && <div style={{ color: 'red' }}>{eventsError}</div>}
             <EventList events={events} onRecord={handleRecord} />
@@ -354,6 +383,9 @@ const App = () => {
           stream={activeStream}
           onStop={handleRecordingStop}
           onCancel={handleRecordingCancel}
+          onPause={handlePauseRecording}
+          onResume={handleResumeRecording}
+          isPaused={isPaused}
         />
       )}
       {/* After recording, prompt for upload */}
@@ -385,7 +417,6 @@ const App = () => {
           onStart={handleStartRecording}
         />
       )}
-
     </div>
   );
 };
