@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { uploadChunk, completeUpload, getUploadedChunks } from '../api/upload';
 import ErrorDialog from './ErrorDialog';
 
 interface UploadDialogProps {
-  file: Blob;
+  file: File;
   onClose: () => void;
 }
 

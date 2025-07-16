@@ -322,7 +322,7 @@ const App = () => {
   if (showUpload && recordedBlob) {
     return (
       <UploadDialog
-        file={recordedBlob}
+        file={recordedBlob instanceof File ? recordedBlob : new File([recordedBlob], 'recording.webm', { type: recordedBlob.type || 'video/webm' })}
         onClose={() => {
           setShowUpload(false);
           // Purge the temporary recording blob after upload or user cancellation
@@ -391,7 +391,7 @@ const App = () => {
       {/* After recording, prompt for upload */}
       {showUpload && recordedBlob && (
         <UploadDialog
-          file={recordedBlob}
+          file={recordedBlob instanceof File ? recordedBlob : new File([recordedBlob], 'recording.webm', { type: recordedBlob.type || 'video/webm' })}
           onClose={() => {
             setShowUpload(false);
             // Purge the temporary recording blob after upload or user cancellation
