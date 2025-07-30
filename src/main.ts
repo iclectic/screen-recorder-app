@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, desktopCapturer } from 'electron';
 import path from 'path';
 import keytar from 'keytar';
 
@@ -14,10 +14,32 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
+      webSecurity: false, // Enable screen capture APIs
+      allowRunningInsecureContent: true, // Allow media APIs
     },
   });
   win.loadFile(path.join(__dirname, '../dist/index.html'));
   win.webContents.openDevTools();
+  
+  // Enable media permissions for screen capture
+  win.webContents.session.setPermissionRequestHandler((webContents, permission, callback) => {
+    console.log('Permission requested:', permission);
+    if (permission === 'media' || permission === 'display-capture') {
+      callback(true); // Grant permission
+    } else {
+      callback(false);
+    }
+  });
+  
+  // Handle display media requests
+  win.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
+    console.log('Display media requested');
+    desktopCapturer.getSources({ types: ['window', 'screen'] }).then((sources) => {
+      // Return the first available source (you can modify this to show a picker)
+      callback({ video: sources[0], audio: 'loopback' });
+    });
+  });
+  
   win.on('ready-to-show', () => {
     console.log('Main window is ready to show.');
   });

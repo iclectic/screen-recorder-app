@@ -26,4 +26,13 @@ module.exports = {
   rules: {
     // Customize rules as needed
   },
+  overrides: [
+    {
+      // Allow require() imports in Electron preload scripts
+      files: ['**/preload.js', '**/preload.ts'],
+      rules: {
+        '@typescript-eslint/no-require-imports': 'off',
+      },
+    },
+  ],
 };

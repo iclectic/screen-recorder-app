@@ -241,7 +241,9 @@ const App = () => {
     audioSource: 'system' | 'mic' | 'both' | 'none';
   }) => {
     try {
+      console.log('Start screen recording with options:', options);
       const stream = await navigator.mediaDevices.getDisplayMedia(options.displayMediaOptions);
+      console.log('Successfully got display media stream:', stream);
       setActiveStream(stream);
       // Setup MediaRecorder for pause/resume
       const recorder = new MediaRecorder(stream);
@@ -249,8 +251,9 @@ const App = () => {
       setIsPaused(false);
       recorder.start();
       // You can add event listeners for dataavailable, stop, etc. here if needed
-    } catch {
-      alert('Could not start screen recording.');
+    } catch (error) {
+      console.error('Screen recording failed:', error);
+      alert(`Could not start screen recording: ${error instanceof Error ? error.message : 'Unknown error'}`);
       setRecordingEventId(null);
     }
   };

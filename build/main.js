@@ -8,11 +8,12 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, desktopCapturer } = require('electron');
 const path = require('path');
 const keytar = require('keytar');
+const SERVICE = app.getName();
 let storedUsername = null;
-function createWindow(SERVICE) {
+function createWindow() {
     console.log('Creating main window...');
     const win = new BrowserWindow({
         width: 1024,
@@ -21,10 +22,32 @@ function createWindow(SERVICE) {
             preload: path.join(__dirname, 'preload.js'),
             nodeIntegration: false,
             contextIsolation: true,
+            webSecurity: false, // Enable screen capture APIs
+            allowRunningInsecureContent: true, // Allow media APIs
         },
     });
     win.loadFile(path.join(__dirname, '../dist/index.html'));
     win.webContents.openDevTools();
+    
+    // Enable media permissions for screen capture
+    win.webContents.session.setPermissionRequestHandler((webContents, permission, callback) => {
+        console.log('Permission requested:', permission);
+        if (permission === 'media' || permission === 'display-capture') {
+            callback(true); // Grant permission
+        } else {
+            callback(false);
+        }
+    });
+    
+    // Handle display media requests
+    win.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
+        console.log('Display media requested');
+        desktopCapturer.getSources({ types: ['window', 'screen'] }).then((sources) => {
+            // Return the first available source (you can modify this to show a picker)
+            callback({ video: sources[0], audio: 'loopback' });
+        });
+    });
+    
     win.on('ready-to-show', () => {
         console.log('Main window is ready to show.');
     });
@@ -32,8 +55,7 @@ function createWindow(SERVICE) {
 console.log('Electron app starting...');
 app.whenReady().then(() => {
     console.log('Electron app is ready.');
-    const SERVICE = app.getName();
-    createWindow(SERVICE);
+    createWindow();
     // IPC for secure token storage
     ipcMain.handle('save-token', (_event, account, token) => __awaiter(void 0, void 0, void 0, function* () {
         yield keytar.setPassword(SERVICE, account, token);
