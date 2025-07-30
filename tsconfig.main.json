@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "outDir": "build",
+    "module": "commonjs",
+    "target": "es2016",
+    "esModuleInterop": true,
+    "strict": true
+  },
+  "include": ["src/main.ts"]
+}
