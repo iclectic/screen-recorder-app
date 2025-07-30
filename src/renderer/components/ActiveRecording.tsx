@@ -7,32 +7,54 @@ interface ActiveRecordingProps {
   onPause: () => void;
   onResume: () => void;
   isPaused: boolean;
+  isSelfCapture?: boolean;
 }
 
-const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCancel, onPause, onResume, isPaused }) => {
+const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCancel, onPause, onResume, isPaused, isSelfCapture }) => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const [recording, setRecording] = useState(true);
   // removed local paused state, now controlled by parent
 
   const [timer, setTimer] = useState(0);
-  const [chunks, setChunks] = useState<Blob[]>([]);
+  const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     // Start timer
     timerRef.current = setInterval(() => setTimer((t) => t + 1), 1000);
-    // Start recording
-    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm; codecs=vp9,opus' });
+    // Start recording with format detection
+    const supportedFormats = [
+      'video/webm; codecs=vp9,opus',
+      'video/webm; codecs=vp8,opus', 
+      'video/mp4; codecs=h264,aac',
+      'video/webm',
+      'video/mp4'
+    ];
+    
+    let selectedFormat = 'video/webm';
+    for (const format of supportedFormats) {
+      if (MediaRecorder.isTypeSupported(format)) {
+        selectedFormat = format;
+        break;
+      }
+    }
+    
+    console.log('Using recording format:', selectedFormat);
+    const recorder = new MediaRecorder(stream, { mimeType: selectedFormat });
     mediaRecorderRef.current = recorder;
     recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) setChunks((prev) => [...prev, e.data]);
+      if (e.data.size > 0) {
+        chunksRef.current.push(e.data);
+        setChunks((prev) => [...prev, e.data]);
+      }
     };
     recorder.onstop = () => {
       if (timerRef.current) clearInterval(timerRef.current);
       setRecording(false);
-      onStop(new Blob(chunks, { type: 'video/webm' }));
+      console.log('Recording stopped, chunks collected:', chunksRef.current.length);
+      onStop(new Blob(chunksRef.current, { type: 'video/webm' }));
     };
-    recorder.start();
+    recorder.start(1000); // Request data every 1 second
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       recorder.stream.getTracks().forEach((track) => track.stop());
@@ -83,15 +105,37 @@ const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCan
       <div style={{ marginBottom: 10, color: '#d32f2f', fontWeight: 500 }}>
         Recording is in progress. Your screen and audio are being captured.
       </div>
-      <video
-        style={{ width: '100%', borderRadius: 8, marginBottom: 16 }}
-        autoPlay
-        muted
-        playsInline
-        ref={videoEl => {
-          if (videoEl && stream) videoEl.srcObject = stream;
-        }}
-      />
+      {isSelfCapture ? (
+        <div style={{
+          width: '100%',
+          borderRadius: 8,
+          marginBottom: 16,
+          background: '#fffbe6',
+          border: '1px solid #ffe082',
+          color: '#a67c00',
+          padding: 24,
+          textAlign: 'center',
+        }}>
+          <svg width="56" height="56" viewBox="0 0 56 56" fill="none" style={{marginBottom: 12}} xmlns="http://www.w3.org/2000/svg">
+            <rect x="7" y="13" width="42" height="30" rx="4" fill="#ffe082" stroke="#a67c00" strokeWidth="2"/>
+            <rect x="16" y="22" width="24" height="12" rx="2" fill="#fffde7" stroke="#a67c00" strokeWidth="1.5"/>
+            <circle cx="28" cy="38" r="3" fill="#a67c00"/>
+            <rect x="18" y="8" width="20" height="4" rx="2" fill="#ffe082" stroke="#a67c00" strokeWidth="1"/>
+          </svg>
+          <b>Preview hidden to prevent flicker.</b><br />
+          You are recording this app window. Preview is disabled to avoid feedback loop.
+        </div>
+      ) : (
+        <video
+          style={{ width: '100%', borderRadius: 8, marginBottom: 16 }}
+          autoPlay
+          muted
+          playsInline
+          ref={videoEl => {
+            if (videoEl && stream) videoEl.srcObject = stream;
+          }}
+        />
+      )}
       <div style={{ marginBottom: 10, color: '#666', fontSize: 14 }}>
         Note: You may see permission prompts from your operating system or browser. Please grant access to screen and audio for recording to work.
       </div>

@@ -1,9 +1,59 @@
-import { app, BrowserWindow, ipcMain, desktopCapturer } from 'electron';
+import { app, BrowserWindow, ipcMain, desktopCapturer, screen } from 'electron';
 import path from 'path';
 import keytar from 'keytar';
 
 const SERVICE = app.getName();
 let storedUsername: string | null = null;
+
+let toolbarWindow: BrowserWindow | null = null;
+
+function createToolbarWindow() {
+  if (toolbarWindow) {
+    toolbarWindow.show();
+    return;
+  }
+  
+  // Create a more robust toolbar window that stays visible when main app is minimized
+  toolbarWindow = new BrowserWindow({
+    width: 420,
+    height: 80,
+    frame: false,
+    transparent: true, // Changed back to true for better visual integration
+    alwaysOnTop: true,
+    resizable: false,
+    movable: false, // This should be handled by React drag logic, not Electron
+    skipTaskbar: false, // Show in taskbar so it's always accessible
+    show: true,
+    focusable: true,
+    minimizable: false, // Prevent minimizing the toolbar
+    maximizable: false, // Prevent maximizing the toolbar
+    fullscreenable: false, // Prevent fullscreen
+    hasShadow: true, // Add shadow for better visibility
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+  
+  // Maximum level of always-on-top
+  toolbarWindow.setAlwaysOnTop(true, 'screen-saver', 2);
+  toolbarWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  
+  // Remove window frame and allow custom dragging
+  toolbarWindow.setSkipTaskbar(false);
+  toolbarWindow.loadFile(path.join(__dirname, '../dist/toolbar.html'));
+  toolbarWindow.on('closed', () => {
+    toolbarWindow = null;
+  });
+}
+
+function destroyToolbarWindow() {
+  if (toolbarWindow) {
+    toolbarWindow.close();
+    toolbarWindow = null;
+  }
+}
 
 function createWindow() {
   console.log('Creating main window...');
@@ -17,6 +67,32 @@ function createWindow() {
       webSecurity: false, // Enable screen capture APIs
       allowRunningInsecureContent: true, // Allow media APIs
     },
+  });
+  
+  // Listen for minimize event to ensure toolbar stays visible
+  win.on('minimize', () => {
+    if (toolbarWindow) {
+      // Force show the toolbar when main window is minimized
+      toolbarWindow.show();
+      toolbarWindow.setAlwaysOnTop(true, 'screen-saver', 2);
+      toolbarWindow.moveTop(); // Force to top of z-order
+      
+      // If on Windows, flash the toolbar window to get attention
+      if (process.platform === 'win32') {
+        toolbarWindow.flashFrame(true);
+        setTimeout(() => {
+          if (toolbarWindow) toolbarWindow.flashFrame(false);
+        }, 1000);
+      }
+    }
+  });
+  
+  // Also handle blur events
+  win.on('blur', () => {
+    if (toolbarWindow) {
+      toolbarWindow.show();
+      toolbarWindow.setAlwaysOnTop(true, 'screen-saver', 2);
+    }
   });
   win.loadFile(path.join(__dirname, '../dist/index.html'));
   win.webContents.openDevTools();
@@ -50,6 +126,60 @@ console.log('Electron app starting...');
 app.whenReady().then(() => {
   console.log('Electron app is ready.');
   createWindow();
+
+  // IPC for recording toolbar
+  ipcMain.handle('show-recording-toolbar', () => {
+    createToolbarWindow();
+    // Ensure the toolbar is visible and on top
+    if (toolbarWindow) {
+      toolbarWindow.show();
+      toolbarWindow.setAlwaysOnTop(true, 'screen-saver', 2);
+      toolbarWindow.moveTop(); // Force to top of z-order
+      
+      // Position the toolbar in a visible area (top center of primary display)
+      const { width } = toolbarWindow.getBounds();
+      const primaryDisplay = screen.getPrimaryDisplay();
+      const { width: screenWidth } = primaryDisplay.workAreaSize;
+      toolbarWindow.setPosition(Math.floor((screenWidth - width) / 2), 20);
+    }
+    return true;
+  });
+  ipcMain.handle('hide-recording-toolbar', () => {
+    destroyToolbarWindow();
+    return true;
+  });
+
+  // Toolbar pause/resume handlers
+  ipcMain.on('toolbar-pause', () => {
+    // Forward to all renderer windows
+    BrowserWindow.getAllWindows().forEach(win => {
+      if (win !== toolbarWindow) {
+        win.webContents.send('toolbar-pause');
+      }
+    });
+  });
+  ipcMain.on('toolbar-resume', () => {
+    // Forward to all renderer windows
+    BrowserWindow.getAllWindows().forEach(win => {
+      if (win !== toolbarWindow) {
+        win.webContents.send('toolbar-resume');
+      }
+    });
+  });
+
+  ipcMain.on('update-toolbar-timer', (_event, elapsed: number, screenLabel?: string) => {
+    if (toolbarWindow) {
+      toolbarWindow.webContents.send('toolbar-timer-update', elapsed, screenLabel);
+    }
+  });
+  ipcMain.on('toolbar-stop', () => {
+    // Relay stop event to renderer/main window
+    BrowserWindow.getAllWindows().forEach(win => {
+      if (win !== toolbarWindow) {
+        win.webContents.send('toolbar-stop');
+      }
+    });
+  });
 
   // IPC for secure token storage
   ipcMain.handle('save-token', async (_event: Electron.IpcMainInvokeEvent, account: string, token: string) => {

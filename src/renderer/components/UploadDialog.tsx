@@ -25,6 +25,22 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ file, onClose }) => {
     return id;
   });
 
+  // Download format selection
+  const [selectedFormat, setSelectedFormat] = useState('webm');
+  
+  const formatOptions = [
+    { value: 'webm', label: 'WebM', extension: '.webm' },
+    { value: 'mp4', label: 'MP4', extension: '.mp4' },
+    { value: 'mov', label: 'MOV', extension: '.mov' },
+    { value: 'avi', label: 'AVI', extension: '.avi' }
+  ];
+
+  const getDownloadFileName = () => {
+    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'recording';
+    const selectedOption = formatOptions.find(opt => opt.value === selectedFormat);
+    return baseName + (selectedOption?.extension || '.webm');
+  };
+
   // Restore last uploaded chunk if possible
   useEffect(() => {
     const existing = localStorage.getItem('uploadState');
@@ -109,6 +125,56 @@ const UploadDialog: React.FC<UploadDialogProps> = ({ file, onClose }) => {
   return (
     <div style={{ padding: 32, maxWidth: 400, margin: '40px auto', border: '1px solid #eee', borderRadius: 12, background: '#fff', boxShadow: '0 2px 8px #eee' }}>
       <h2>Upload Recording</h2>
+      {/* Playback and Download options */}
+      <div style={{ marginBottom: 16, marginTop: 8 }}>
+        <video
+          src={URL.createObjectURL(file)}
+          controls
+          style={{ width: '100%', borderRadius: 8, background: '#000', marginBottom: 8 }}
+        />
+        <div style={{ marginBottom: 12 }}>
+          <label style={{ display: 'block', marginBottom: 6, fontWeight: 600, fontSize: 14 }}>
+            Download Format:
+          </label>
+          <select
+            value={selectedFormat}
+            onChange={(e) => setSelectedFormat(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '8px 12px',
+              borderRadius: 4,
+              border: '1px solid #ddd',
+              marginBottom: 8,
+              fontSize: 14,
+            }}
+          >
+            {formatOptions.map(option => (
+              <option key={option.value} value={option.value}>
+                {option.label} ({option.extension})
+              </option>
+            ))}
+          </select>
+          <a
+            href={URL.createObjectURL(file)}
+            download={getDownloadFileName()}
+            style={{
+              display: 'inline-block',
+              padding: '10px 20px',
+              background: '#388e3c',
+              color: '#fff',
+              borderRadius: 4,
+              textDecoration: 'none',
+              fontWeight: 600,
+              fontSize: 14,
+              width: '100%',
+              textAlign: 'center',
+              boxSizing: 'border-box',
+            }}
+          >
+            📥 Download as {formatOptions.find(opt => opt.value === selectedFormat)?.label}
+          </a>
+        </div>
+      </div>
       {completed ? (
         <div style={{ color: 'green', marginBottom: 16 }}>Upload complete!</div>
       ) : uploading ? (

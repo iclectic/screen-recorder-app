@@ -1,13 +1,13 @@
 {
   "name": "screen-recorder-app",
   "version": "1.0.0",
-  "main": "build/main.js",
+  "main": "dist/main-process.js",
   "scripts": {
     "start": "npm run build && electron .",
     "build": "webpack --mode production",
     "dev": "webpack serve --mode development --hot & electron .",
     "prepare": "husky install",
-    "postbuild": "copy src\\preload.js build\\preload.js"
+    "postbuild": "copy src\\preload.js dist\\preload.js"
   },
   "keywords": [],
   "author": "",

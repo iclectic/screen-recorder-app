@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import Login from './components/Login';
 import { login as apiLogin, logout as apiLogout, AuthResponse } from './api/auth';
@@ -8,6 +8,8 @@ declare global {
     electron: {
       ipcRenderer: {
         invoke: (...args: unknown[]) => Promise<unknown>;
+        send: (channel: string, ...args: unknown[]) => void;
+        on: (channel: string, listener: (...args: unknown[]) => void) => void;
       };
     };
   }
@@ -25,30 +27,100 @@ const TOKEN_ACCOUNT = 'autoadvise_user';
 
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
 
+const ipc = window.electron?.ipcRenderer;
+
 const App = () => {
+  // Authentication state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [token, setToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
+  const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
+  
+  // Events state
+  const [events, setEvents] = useState<AdviseEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+  const [recordingEventId, setRecordingEventId] = useState<string | null>(null);
+  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
+  const [isSelfCapture, setIsSelfCapture] = useState(false);
+  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
+  const [showUpload, setShowUpload] = useState(false);
+  const [reminderMinutes, setReminderMinutes] = useState(5);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  
+  // Refs
+  const timeoutRef = useRef<number | null>(null);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const reminderTimeouts = useRef<NodeJS.Timeout[]>([]);
+  
   // On mount, try to load token from secure store
   async function setUserDetails() {
-    if (window.electron && window.electron.ipcRenderer) {
-      const storedToken = (await window.electron.ipcRenderer.invoke('get-token', TOKEN_ACCOUNT)) as
-        | string
-        | null;
-      if (storedToken) setToken(storedToken);
+    if (window.electron?.ipcRenderer) {
+      try {
+        const storedToken = (await window.electron.ipcRenderer.invoke('get-token', TOKEN_ACCOUNT)) as string | null;
+        if (storedToken) setToken(storedToken);
 
-      const storedUser = (await window.electron.ipcRenderer.invoke('get-username')) as
-        | string
-        | null;
-      if (storedUser) setUsername(storedUser);
+        const storedUser = (await window.electron.ipcRenderer.invoke('get-username')) as string | null;
+        if (storedUser) setUsername(storedUser);
+      } catch (err) {
+        console.error('Error loading user details:', err);
+      }
     }
   }
+
+  // Handle pause recording
+  const handlePauseRecording = useCallback(() => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.pause();
+      setIsPaused(true);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    }
+  }, [mediaRecorder]);
+
+  // Handle resume recording
+  const handleResumeRecording = useCallback(() => {
+    if (mediaRecorder && mediaRecorder.state === 'paused') {
+      mediaRecorder.resume();
+      setIsPaused(false);
+      // Restart timer
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingElapsed(prev => prev + 1);
+      }, 1000) as unknown as NodeJS.Timeout;
+    }
+  }, [mediaRecorder]);
+
+  // Handle IPC events for toolbar controls
   useEffect(() => {
     setUserDetails();
-  }, []);
-  const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
-  const timeoutRef = React.useRef<number | null>(null);
+    if (!ipc) return;
+    
+    const pauseHandler = () => handlePauseRecording();
+    const resumeHandler = () => handleResumeRecording();
+    const stopHandler = () => {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      if (activeStream) {
+        activeStream.getTracks().forEach((track) => track.stop());
+      }
+      setActiveStream(null);
+      setRecordingEventId(null);
+      setIsRecording(false);
+    };
+
+    ipc.on('toolbar-pause', pauseHandler);
+    ipc.on('toolbar-resume', resumeHandler);
+    ipc.on('toolbar-stop', stopHandler);
+
+    return () => {
+      // Since removeListener doesn't exist in the type definition, we need a different approach
+      // We can't properly remove listeners with the current interface, but in a real app
+      // we would modify the preload script to expose the removeListener method
+      // This is a temporary workaround for TypeScript compatibility
+    };
+  }, [handlePauseRecording, handleResumeRecording, ipc, mediaRecorder, activeStream]);
 
   // --- Session Timeout and Auto-Logout ---
   useEffect(() => {
@@ -77,10 +149,6 @@ const App = () => {
     };
   }, [token]);
 
-  const [events, setEvents] = useState<AdviseEvent[]>([]);
-  const [eventsLoading, setEventsLoading] = useState(false);
-  const [eventsError, setEventsError] = useState<string | null>(null);
-
   // Fetch events after login
   useEffect(() => {
     if (!token) {
@@ -94,15 +162,6 @@ const App = () => {
       .catch(() => setEventsError('Failed to fetch events'))
       .finally(() => setEventsLoading(false));
   }, [token]);
-  const [recordingEventId, setRecordingEventId] = useState<string | null>(null);
-
-  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
-  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
-  const [showUpload, setShowUpload] = useState(false);
-  const [reminderMinutes, setReminderMinutes] = useState(5);
-  const reminderTimeouts = React.useRef<NodeJS.Timeout[]>([]);
-  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
-  const [isPaused, setIsPaused] = useState(false);
 
   // --- Render Event List after login ---
   // Detect authentication state changes and session persistence
@@ -245,6 +304,27 @@ const App = () => {
       const stream = await navigator.mediaDevices.getDisplayMedia(options.displayMediaOptions);
       console.log('Successfully got display media stream:', stream);
       setActiveStream(stream);
+      // Detect if the stream is capturing our own app window (self-capture)
+      // This is a best-effort check using the video track label
+      const videoTrack = stream.getVideoTracks()[0];
+      const label = videoTrack?.label?.toLowerCase() || '';
+      // Common Electron window labels: 'screen', 'window', or app name
+      // You may want to adjust this logic for your actual app label
+      const selfKeywords = ['screen recorder app', 'electron', 'window', 'screen'];
+      const isSelf = selfKeywords.some(keyword => label.includes(keyword));
+      setIsSelfCapture(isSelf);
+      // Show recording toolbar window
+      ipc?.invoke('show-recording-toolbar');
+      setRecordingElapsed(0);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = window.setInterval(() => {
+        setRecordingElapsed(prev => {
+          const next = prev + 1;
+          ipc?.send('update-toolbar-timer', next, label);
+          return next;
+        });
+      }, 1000) as unknown as NodeJS.Timeout;
+      ipc?.send('update-toolbar-timer', 0, label);
       // Setup MediaRecorder for pause/resume
       const recorder = new MediaRecorder(stream);
       setMediaRecorder(recorder);
@@ -258,26 +338,15 @@ const App = () => {
     }
   };
 
-  // Pause/Resume Handlers
-  const handlePauseRecording = () => {
-    if (mediaRecorder && mediaRecorder.state === "recording") {
-      mediaRecorder.pause();
-      setIsPaused(true);
-    }
-  };
-
-  const handleResumeRecording = () => {
-    if (mediaRecorder && mediaRecorder.state === "paused") {
-      mediaRecorder.resume();
-      setIsPaused(false);
-    }
-  };
+  // Pause/Resume handlers are defined above using useCallback
 
   const handleRecordingStop = (blob: Blob) => {
     setRecordedBlob(blob);
     setActiveStream(null);
     setRecordingEventId(null);
-
+    ipc?.invoke('hide-recording-toolbar');
+    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    setRecordingElapsed(0);
     setShowUpload(true);
     // Optionally: trigger download
     // const url = URL.createObjectURL(blob);
@@ -294,6 +363,9 @@ const App = () => {
     }
     setActiveStream(null);
     setRecordingEventId(null);
+    ipc?.invoke('hide-recording-toolbar');
+    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    setRecordingElapsed(0);
   };
 
   if (!token) {
@@ -317,6 +389,7 @@ const App = () => {
         onPause={handlePauseRecording}
         onResume={handleResumeRecording}
         isPaused={isPaused}
+        isSelfCapture={isSelfCapture}
       />
     );
   }
