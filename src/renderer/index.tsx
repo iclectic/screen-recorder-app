@@ -263,7 +263,7 @@ const App = () => {
   // Schedule meeting reminders
   useEffect(() => {
     // Clear old timeouts
-    reminderTimeouts.current.forEach((t) => clearTimeout(t));
+    reminderTimeouts.current.forEach((t: NodeJS.Timeout) => clearTimeout(t));
     reminderTimeouts.current = [];
     if (!events.length || !('Notification' in window)) return;
     // Request permission if needed
@@ -289,7 +289,7 @@ const App = () => {
       }
     });
     return () => {
-      reminderTimeouts.current.forEach((t) => clearTimeout(t));
+      reminderTimeouts.current.forEach((t: NodeJS.Timeout) => clearTimeout(t));
       reminderTimeouts.current = [];
     };
   }, [events, reminderMinutes]);
