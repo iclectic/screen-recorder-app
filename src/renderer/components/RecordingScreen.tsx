@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ApplicationPicker from './ApplicationPicker';
 
 // Simple modal for consent
 const ConsentModal: React.FC<{ open: boolean; onConsent: () => void; onCancel: () => void }> = ({
@@ -146,6 +147,8 @@ const RecordingScreen: React.FC<RecordingScreenProps> = ({ eventTitle, onCancel,
   const [selecting, setSelecting] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
   const [showMicPrompt, setShowMicPrompt] = useState(false);
+  const [showApplicationPicker, setShowApplicationPicker] = useState(false);
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 
   // Handler for consent
   const handleConsent = () => {
@@ -153,12 +156,8 @@ const RecordingScreen: React.FC<RecordingScreenProps> = ({ eventTitle, onCancel,
     if (audioSource === 'mic' || audioSource === 'both') {
       setShowMicPrompt(true);
     } else {
-      // Directly call onStart with options instead of handleStart()
-      const displayMediaOptions: DisplayMediaStreamOptions = {
-        video: true,
-        audio: audioSource === 'none' ? false : true,
-      };
-      onStart({ displayMediaOptions, audioSource });
+      // Show application picker instead of directly starting
+      setShowApplicationPicker(true);
     }
   };
 
@@ -170,17 +169,52 @@ const RecordingScreen: React.FC<RecordingScreenProps> = ({ eventTitle, onCancel,
     try {
       // Prompt for microphone permission
       await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Directly call onStart with options instead of handleStart()
-      const displayMediaOptions: DisplayMediaStreamOptions = {
-        video: true,
-        audio: audioSource === 'none' ? false : true,
-      };
-      onStart({ displayMediaOptions, audioSource });
+      // Show application picker after getting mic permission
+      setShowApplicationPicker(true);
     } catch {
       setError('Microphone permission denied or unavailable.');
     } finally {
       setSelecting(false);
     }
+  };
+
+  // Handler for application/source selection
+  const handleSourceSelect = async (sourceId: string) => {
+    setShowApplicationPicker(false);
+    setSelectedSourceId(sourceId);
+    setSelecting(true);
+    setError(null);
+    
+    try {
+      // Create display media options with the selected source
+      const displayMediaOptions: DisplayMediaStreamOptions = {
+        video: {
+          mandatory: {
+            chromeMediaSource: 'desktop',
+            chromeMediaSourceId: sourceId,
+          },
+        } as any,
+        audio: audioSource === 'none' ? false : {
+          mandatory: {
+            chromeMediaSource: 'desktop',
+            chromeMediaSourceId: sourceId,
+          },
+        } as any,
+      };
+      
+      onStart({ displayMediaOptions, audioSource });
+    } catch (err) {
+      setError('Failed to start recording with selected source.');
+      console.error('Error starting recording:', err);
+    } finally {
+      setSelecting(false);
+    }
+  };
+
+  // Handler for application picker cancellation
+  const handleApplicationPickerCancel = () => {
+    setShowApplicationPicker(false);
+    setSelectedSourceId(null);
   };
 
   // // Main start logic
@@ -305,6 +339,11 @@ const RecordingScreen: React.FC<RecordingScreenProps> = ({ eventTitle, onCancel,
         open={showMicPrompt}
         onProceed={handleMicProceed}
         onCancel={() => setShowMicPrompt(false)}
+      />
+      <ApplicationPicker
+        open={showApplicationPicker}
+        onSelect={handleSourceSelect}
+        onCancel={handleApplicationPickerCancel}
       />
     </div>
   );

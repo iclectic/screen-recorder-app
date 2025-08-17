@@ -36,12 +36,14 @@ const App = () => {
   const [token, setToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
-  
+
   // Events state
   const [events, setEvents] = useState<AdviseEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [recordingEventId, setRecordingEventId] = useState<string | null>(null);
+  const [, setRecordingElapsed] = useState(0);
+  const [, setIsRecording] = useState(false);
   const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
   const [isSelfCapture, setIsSelfCapture] = useState(false);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
@@ -49,20 +51,25 @@ const App = () => {
   const [reminderMinutes, setReminderMinutes] = useState(5);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [isPaused, setIsPaused] = useState(false);
-  
+
   // Refs
   const timeoutRef = useRef<number | null>(null);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const reminderTimeouts = useRef<NodeJS.Timeout[]>([]);
-  
+
   // On mount, try to load token from secure store
   async function setUserDetails() {
     if (window.electron?.ipcRenderer) {
       try {
-        const storedToken = (await window.electron.ipcRenderer.invoke('get-token', TOKEN_ACCOUNT)) as string | null;
+        const storedToken = (await window.electron.ipcRenderer.invoke(
+          'get-token',
+          TOKEN_ACCOUNT
+        )) as string | null;
         if (storedToken) setToken(storedToken);
 
-        const storedUser = (await window.electron.ipcRenderer.invoke('get-username')) as string | null;
+        const storedUser = (await window.electron.ipcRenderer.invoke('get-username')) as
+          | string
+          | null;
         if (storedUser) setUsername(storedUser);
       } catch (err) {
         console.error('Error loading user details:', err);
@@ -86,7 +93,7 @@ const App = () => {
       setIsPaused(false);
       // Restart timer
       recordingTimerRef.current = setInterval(() => {
-        setRecordingElapsed(prev => prev + 1);
+        setRecordingElapsed((prev: number) => prev + 1);
       }, 1000) as unknown as NodeJS.Timeout;
     }
   }, [mediaRecorder]);
@@ -95,7 +102,7 @@ const App = () => {
   useEffect(() => {
     setUserDetails();
     if (!ipc) return;
-    
+
     const pauseHandler = () => handlePauseRecording();
     const resumeHandler = () => handleResumeRecording();
     const stopHandler = () => {
@@ -301,8 +308,28 @@ const App = () => {
   }) => {
     try {
       console.log('Start screen recording with options:', options);
-      const stream = await navigator.mediaDevices.getDisplayMedia(options.displayMediaOptions);
-      console.log('Successfully got display media stream:', stream);
+      
+      let stream: MediaStream;
+      
+      // Check if we have a custom source ID (from ApplicationPicker)
+      const videoConstraints = options.displayMediaOptions.video;
+      const hasCustomSource = videoConstraints && 
+        typeof videoConstraints === 'object' && 
+        'mandatory' in videoConstraints &&
+        (videoConstraints as { mandatory?: { chromeMediaSourceId?: string } }).mandatory?.chromeMediaSourceId;
+      
+      if (hasCustomSource) {
+        // Use getUserMedia with the specific source constraints for Electron
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: options.displayMediaOptions.audio || false,
+          video: videoConstraints
+        });
+        console.log('Successfully got stream from custom source:', stream);
+      } else {
+        // Fall back to standard getDisplayMedia for browser compatibility
+        stream = await navigator.mediaDevices.getDisplayMedia(options.displayMediaOptions);
+        console.log('Successfully got display media stream:', stream);
+      }
       setActiveStream(stream);
       // Detect if the stream is capturing our own app window (self-capture)
       // This is a best-effort check using the video track label
@@ -311,14 +338,14 @@ const App = () => {
       // Common Electron window labels: 'screen', 'window', or app name
       // You may want to adjust this logic for your actual app label
       const selfKeywords = ['screen recorder app', 'electron', 'window', 'screen'];
-      const isSelf = selfKeywords.some(keyword => label.includes(keyword));
+      const isSelf = selfKeywords.some((keyword) => label.includes(keyword));
       setIsSelfCapture(isSelf);
       // Show recording toolbar window
       ipc?.invoke('show-recording-toolbar');
       setRecordingElapsed(0);
       if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = window.setInterval(() => {
-        setRecordingElapsed(prev => {
+        setRecordingElapsed((prev: number) => {
           const next = prev + 1;
           ipc?.send('update-toolbar-timer', next, label);
           return next;
@@ -333,7 +360,11 @@ const App = () => {
       // You can add event listeners for dataavailable, stop, etc. here if needed
     } catch (error) {
       console.error('Screen recording failed:', error);
-      alert(`Could not start screen recording: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      alert(
+        `Could not start screen recording: ${
+          error instanceof Error ? error.message : 'Unknown error'
+        }`
+      );
       setRecordingEventId(null);
     }
   };
@@ -398,7 +429,13 @@ const App = () => {
   if (showUpload && recordedBlob) {
     return (
       <UploadDialog
-        file={recordedBlob instanceof File ? recordedBlob : new File([recordedBlob], 'recording.webm', { type: recordedBlob.type || 'video/webm' })}
+        file={
+          recordedBlob instanceof File
+            ? recordedBlob
+            : new File([recordedBlob], 'recording.webm', {
+                type: recordedBlob.type || 'video/webm',
+              })
+        }
         onClose={() => {
           setShowUpload(false);
           // Purge the temporary recording blob after upload or user cancellation
@@ -467,7 +504,13 @@ const App = () => {
       {/* After recording, prompt for upload */}
       {showUpload && recordedBlob && (
         <UploadDialog
-          file={recordedBlob instanceof File ? recordedBlob : new File([recordedBlob], 'recording.webm', { type: recordedBlob.type || 'video/webm' })}
+          file={
+            recordedBlob instanceof File
+              ? recordedBlob
+              : new File([recordedBlob], 'recording.webm', {
+                  type: recordedBlob.type || 'video/webm',
+                })
+          }
           onClose={() => {
             setShowUpload(false);
             // Purge the temporary recording blob after upload or user cancellation

@@ -15,13 +15,13 @@ function createToolbarWindow() {
   
   // Create a more robust toolbar window that stays visible when main app is minimized
   toolbarWindow = new BrowserWindow({
-    width: 420,
+    width: 480, // Increased width to show all buttons including minimize/expand
     height: 80,
     frame: false,
     transparent: true, // Changed back to true for better visual integration
     alwaysOnTop: true,
     resizable: false,
-    movable: false, // This should be handled by React drag logic, not Electron
+    movable: true, // Enable movable for better drag functionality
     skipTaskbar: false, // Show in taskbar so it's always accessible
     show: true,
     focusable: true,
@@ -69,10 +69,10 @@ function createWindow() {
     },
   });
   
-  // Listen for minimize event to ensure toolbar stays visible
+  // Listen for minimize event to show toolbar
   win.on('minimize', () => {
     if (toolbarWindow) {
-      // Force show the toolbar when main window is minimized
+      // Show the toolbar when main window is minimized
       toolbarWindow.show();
       toolbarWindow.setAlwaysOnTop(true, 'screen-saver', 2);
       toolbarWindow.moveTop(); // Force to top of z-order
@@ -87,9 +87,24 @@ function createWindow() {
     }
   });
   
-  // Also handle blur events
-  win.on('blur', () => {
+  // Hide toolbar when main window is restored from minimized state
+  win.on('restore', () => {
     if (toolbarWindow) {
+      toolbarWindow.hide();
+    }
+  });
+  
+  // Hide toolbar when main window gains focus
+  win.on('focus', () => {
+    if (toolbarWindow) {
+      toolbarWindow.hide();
+    }
+  });
+  
+  // Show toolbar when main window loses focus (only if recording is active and minimized)
+  win.on('blur', () => {
+    if (toolbarWindow && win.isMinimized()) {
+      // Only show toolbar if window is actually minimized, not just blurred
       toolbarWindow.show();
       toolbarWindow.setAlwaysOnTop(true, 'screen-saver', 2);
     }
@@ -179,6 +194,30 @@ app.whenReady().then(() => {
         win.webContents.send('toolbar-stop');
       }
     });
+  });
+
+  // IPC for getting available applications and windows
+  ipcMain.handle('get-available-sources', async () => {
+    try {
+      const sources = await desktopCapturer.getSources({
+        types: ['window', 'screen'],
+        thumbnailSize: { width: 150, height: 150 },
+        fetchWindowIcons: true
+      });
+      
+      // Transform sources to include necessary data for UI
+      return sources.map(source => ({
+        id: source.id,
+        name: source.name,
+        thumbnail: source.thumbnail.toDataURL(),
+        appIcon: source.appIcon ? source.appIcon.toDataURL() : null,
+        display_id: source.display_id,
+        type: source.id.startsWith('screen:') ? 'screen' : 'window'
+      }));
+    } catch (error) {
+      console.error('Error getting desktop sources:', error);
+      throw error;
+    }
   });
 
   // IPC for secure token storage

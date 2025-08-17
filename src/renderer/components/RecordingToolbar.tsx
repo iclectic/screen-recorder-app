@@ -16,62 +16,10 @@ const formatTime = (seconds: number) => {
 };
 
 export default function RecordingToolbar({ elapsed, onStop, onPause, onResume, isPaused, screenLabel }: RecordingToolbarProps) {
-  // Drag state
-  const toolbarRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [position, setPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [expanded, setExpanded] = useState(true);
-
-  // Drag logic - improved for Electron
-  const onMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setDragging(true);
-    setOffset({ x: e.clientX - position.x, y: e.clientY - position.y });
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = 'grabbing';
-  };
-  
-  const onMouseMove = (e: MouseEvent) => {
-    if (!dragging) return;
-    e.preventDefault();
-    const newX = e.clientX - offset.x;
-    const newY = e.clientY - offset.y;
-    
-    // Constrain to window bounds
-    const maxX = window.innerWidth - (expanded ? 420 : 80);
-    const maxY = window.innerHeight - 80;
-    
-    setPosition({ 
-      x: Math.max(0, Math.min(newX, maxX)), 
-      y: Math.max(0, Math.min(newY, maxY)) 
-    });
-  };
-  
-  const onMouseUp = (e: MouseEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    document.body.style.userSelect = '';
-    document.body.style.cursor = '';
-  };
-
-  React.useEffect(() => {
-    if (dragging) {
-      document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', onMouseUp);
-    } else {
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-    }
-    return () => {
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-    };
-  }, [dragging, offset]);
 
   return (
     <div
-      ref={toolbarRef}
       style={{
         display: expanded ? 'flex' : 'block',
         alignItems: 'center',
@@ -80,19 +28,15 @@ export default function RecordingToolbar({ elapsed, onStop, onPause, onResume, i
         borderRadius: 14,
         boxShadow: '0 4px 20px rgba(211, 47, 47, 0.3)',
         padding: expanded ? '12px 24px' : '6px 12px',
-        position: 'absolute',
-        top: position.y,
-        left: position.x,
+        position: 'relative',
         zIndex: 99999,
-        minWidth: expanded ? 320 : 60,
-        maxWidth: expanded ? 420 : 80,
+        minWidth: expanded ? 360 : 60,
+        maxWidth: expanded ? 480 : 80,
         userSelect: 'none',
-        cursor: dragging ? 'grabbing' : 'grab',
-        transition: dragging ? 'none' : 'box-shadow 0.2s',
         backdropFilter: 'blur(10px)',
+        cursor: 'grab',
       }}
       id="recording-toolbar"
-      onMouseDown={onMouseDown}
     >
     <div style={{ marginRight: 16 }}>
       <span style={{
