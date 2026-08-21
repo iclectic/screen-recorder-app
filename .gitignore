@@ -27,3 +27,5 @@ yarn-error.log*
 # Misc
 .env
 .env.*
+# Keep the documented example env file (contains no secrets).
+!.env.example

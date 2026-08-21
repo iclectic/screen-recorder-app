@@ -1,0 +1,65 @@
+name: nutrivoya
+description: "Nutrivoya — an AI-powered meeting recorder, audio conferencing, transcription, and meeting intelligence application."
+publish_to: "none" # Prevent accidental publication to pub.dev.
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Routing
+  go_router: ^14.6.2
+
+  # Backend / database / auth / storage
+  supabase_flutter: ^2.8.3
+
+  # Secure local storage for sensitive values
+  flutter_secure_storage: ^9.2.3
+
+  # Environment configuration
+  flutter_dotenv: ^5.2.1
+
+  # Permissions (requested lazily, used in later milestones)
+  permission_handler: ^11.3.1
+
+  # File paths (used in later milestones for recording storage)
+  path_provider: ^2.1.5
+
+  # Sharing (used in later milestones for conference invites)
+  share_plus: ^10.1.4
+
+  # Audio session management (used in later milestones)
+  audio_session: ^0.1.21
+
+  # Audio recording (used in later milestones)
+  record: ^5.2.0
+
+  # LiveKit conferencing (used in later milestones)
+  livekit_client: ^2.3.2
+
+  # Utilities
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+  # Testing helpers
+  mocktail: ^1.0.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env.example

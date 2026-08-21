@@ -1,4 +1,34 @@
-# Screen Recorder App
+# Nutrivoya
+
+Nutrivoya is an AI-powered meeting recorder, audio conferencing, transcription,
+and meeting intelligence application.
+
+This repository contains two Nutrivoya clients that share the same backend,
+account system, meetings, recordings, transcripts, AI-generated notes, and
+action items:
+
+- **Nutrivoya Desktop** — the existing Electron + React screen-recording
+  application (`src/`, `backend/`). It provides desktop screen capture, desktop
+  microphone/system audio, and desktop meeting recording.
+- **Nutrivoya Mobile** — a Flutter app for iOS and Android (`mobile/`). It
+  provides in-person microphone recording, voice notes, audio conferencing,
+  meeting history, transcripts, summaries, and action items.
+
+> The repository name (`screen-recorder-app`) is retained for now; the
+> user-facing product name is **Nutrivoya** everywhere.
+
+## Repository layout
+
+```
+screen-recorder-app/
+├── src/            # Nutrivoya Desktop (Electron + React)
+├── backend/        # Node/Express upload backend (prototype)
+├── docs/           # Existing desktop API & user-flow docs
+├── mobile/         # Nutrivoya Mobile (Flutter) — see mobile/README.md
+└── README.md
+```
+
+## Nutrivoya Desktop (Electron)
 
 A secure, user-friendly screen recording desktop application built with Electron and React.
 
@@ -34,11 +64,32 @@ A secure, user-friendly screen recording desktop application built with Electron
 ## Documentation
 - [API Reference](docs/api.md)
 - [User Flows](docs/user-flows.md)
+- [Nutrivoya Mobile](mobile/README.md)
+
+## Nutrivoya Mobile (Flutter)
+
+The Flutter mobile client lives in `mobile/`. It is at Milestone 1
+(Foundation): authentication, navigation, meeting models, and the meeting shell
+are in place; recording and conferencing arrive in later milestones.
+
+Quick start:
+
+```sh
+cd mobile
+flutter pub get
+cp .env.example .env   # edit with your Supabase keys
+flutter run
+```
+
+See [mobile/README.md](mobile/README.md) for full setup, architecture, and
+roadmap.
 
 ## Security Notes
 - All API calls use HTTPS in production.
 - Tokens and sensitive data are never stored in plain text.
+- Service-role keys, LiveKit API secrets, and provider secrets are never placed
+  in the Flutter client — they belong server-side only.
 
 ---
 
-© 2025 Screen Recorder App Team
+© 2026 Nutrivoya
