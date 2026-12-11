@@ -53,7 +53,7 @@ Those land in steps 13 to 17, after the Jamie loop is real. Doing them earlier w
 | --- | --- |
 | Note shapes, the brief, Ask | `mobile/lib/core/intelligence/` |
 | The list of kept meetings | `mobile/lib/features/memory/application/meeting_memory.dart` |
-| Record, pause, stop, keep | `mobile/lib/features/recorder/` |
+| Record, pause, stop, keep, transcribe | `mobile/lib/features/recorder/` |
 | Home | `mobile/lib/features/home/` and `mobile/lib/features/memory/presentation/` |
 | A single kept meeting | `mobile/lib/features/meetings/presentation/local_meeting_view.dart` |
 | Desktop capture | `src/renderer/` and `src/main.ts` |
@@ -122,7 +122,9 @@ Jamie’s meeting list is still there after you quit. A kept Nimiteim note now i
 
 ## Step 3 — A transcript, on the device
 
-Jamie’s notes appear in seconds because speech becomes text. Ours will do that without sending the audio away.
+- [x] Done in the app. After stop, review shows on-device progress and Keep works before transcription finishes. A finished transcript fills the saved row with the label Speaker. Silence, failure, and a device with no speech model still save the note, keep the audio, and say why. Editing a line updates the stored row, and Ask can find it. The error log is the code only.
+
+Jamie’s notes appear in seconds because speech becomes text. Ours do that without sending the audio away. This build has no bundled speech model, so a phone says it cannot transcribe on its own yet and keeps the file. A local decoder, when one is present, fills the lines.
 
 **Build**
 
@@ -363,4 +365,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 3 — A transcript, on the device.**
+The next step is **Step 4 — The note shape fills itself, and you can edit it.**

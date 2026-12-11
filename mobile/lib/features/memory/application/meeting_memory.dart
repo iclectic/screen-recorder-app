@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/models/transcript_segment.dart';
 import '../../recorder/data/record_audio_recorder_service.dart';
 import '../data/meeting_store.dart';
 
@@ -35,6 +36,29 @@ class MeetingMemoryController extends StateNotifier<List<CapturedMeeting>> {
     await _store.save(meeting);
     if (!mounted) return;
     state = [meeting, ...state.where((item) => item.id != meeting.id)];
+  }
+
+  /// Replaces the transcript on a kept meeting. The audio path stays.
+  Future<CapturedMeeting?> updateTranscript(
+    String id, {
+    List<TranscriptSegment>? transcript,
+    String? notice,
+  }) async {
+    await _ready;
+    final existing = byId(id);
+    if (existing == null) return null;
+    final updated = existing.copyWith(
+      transcript: transcript,
+      transcriptNotice: notice,
+      clearTranscriptNotice: notice == null && transcript != null,
+    );
+    await _store.save(updated);
+    if (!mounted) return updated;
+    state = [
+      for (final meeting in state)
+        if (meeting.id == id) updated else meeting,
+    ];
+    return updated;
   }
 
   /// Removes the row and the audio file it points at.

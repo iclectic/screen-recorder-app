@@ -18,6 +18,7 @@ class CapturedMeeting {
     this.audioPath,
     this.transcript = const [],
     this.actions = const [],
+    this.transcriptNotice,
   });
 
   final String id;
@@ -31,6 +32,30 @@ class CapturedMeeting {
   final String? audioPath;
   final List<TranscriptSegment> transcript;
   final List<ActionItem> actions;
+
+  /// Why the transcript is empty, when the on-device transcriber said so.
+  final String? transcriptNotice;
+
+  CapturedMeeting copyWith({
+    List<TranscriptSegment>? transcript,
+    String? transcriptNotice,
+    bool clearTranscriptNotice = false,
+  }) {
+    return CapturedMeeting(
+      id: id,
+      title: title,
+      template: template,
+      capturedAt: capturedAt,
+      duration: duration,
+      notes: notes,
+      audioPath: audioPath,
+      transcript: transcript ?? this.transcript,
+      actions: actions,
+      transcriptNotice: clearTranscriptNotice
+          ? null
+          : (transcriptNotice ?? this.transcriptNotice),
+    );
+  }
 
   String get formattedDuration {
     if (duration.inSeconds < 60) return '${duration.inSeconds} sec';
