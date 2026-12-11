@@ -19,16 +19,10 @@ class NimiteimLogo extends StatelessWidget {
 
 /// Wordmark from the brand lockup: waveform, lowercase name, mint dot.
 class NimiteimWordmark extends StatelessWidget {
-  const NimiteimWordmark({
-    super.key,
-    this.logoSize = 40,
-    this.fontSize = 22,
-    this.showTagline = false,
-  });
+  const NimiteimWordmark({super.key, this.logoSize = 40, this.fontSize = 22});
 
   final double logoSize;
   final double fontSize;
-  final bool showTagline;
 
   @override
   Widget build(BuildContext context) {
@@ -70,17 +64,6 @@ class NimiteimWordmark extends StatelessWidget {
               ),
             ],
           ),
-          if (showTagline) ...[
-            SizedBox(height: fontSize * 0.45),
-            Text(
-              NimiteimTheme.tagline,
-              style: TextStyle(
-                color: const Color(0xFF9AA3AD),
-                fontSize: fontSize * 0.42,
-                height: 1.2,
-              ),
-            ),
-          ],
         ],
       ),
     );

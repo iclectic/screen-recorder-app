@@ -46,11 +46,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const NimiteimWordmark(
-                  logoSize: 56,
-                  fontSize: 26,
-                  showTagline: true,
-                ),
+                const NimiteimWordmark(logoSize: 56, fontSize: 26),
                 const SizedBox(height: 28),
                 Text(
                   'Create your Nimiteim account',

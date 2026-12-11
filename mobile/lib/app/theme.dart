@@ -2,16 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Central Nimiteim visual identity.
 ///
-/// Mint waveform on a dark plate, with the line “Beyond listening. Into
-/// understanding.” Material 3 themes are derived from that mint.
+/// Mint waveform, lowercase name, and mint dot on a dark plate.
+/// Material 3 themes are derived from that mint.
 class NimiteimTheme {
   NimiteimTheme._();
-
-  /// Company behind the product.
-  static const String company = 'Nimiteim Technologies';
-
-  /// Brand line.
-  static const String tagline = 'Beyond listening. Into understanding.';
 
   /// Mint used for the waveform and the dot.
   static const Color mark = Color(0xFF2EE6C0);

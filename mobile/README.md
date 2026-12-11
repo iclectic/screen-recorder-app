@@ -1,7 +1,5 @@
 # Nimiteim Mobile
 
-Nimiteim Technologies. Beyond listening. Into understanding.
-
 Nimiteim is an AI-powered meeting recorder, audio conferencing, transcription,
 and meeting intelligence application. This package contains the **Nimiteim
 mobile client**, built with Flutter for iOS and Android.
@@ -353,4 +351,4 @@ search → Q&A.
 
 ---
 
-© 2026 Nimiteim Technologies
+© 2026 Nimiteim

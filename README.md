@@ -1,7 +1,5 @@
 # Nimiteim
 
-Nimiteim Technologies. Beyond listening. Into understanding.
-
 Nimiteim is a meeting recorder that stays out of the call.
 
 It is the product name everywhere in this repository. The git repository is
@@ -97,4 +95,4 @@ roadmap.
 
 ---
 
-© 2026 Nimiteim Technologies
+© 2026 Nimiteim

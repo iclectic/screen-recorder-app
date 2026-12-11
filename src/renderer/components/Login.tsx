@@ -71,9 +71,6 @@ const Login: React.FC<LoginProps> = ({ onLogin, error, loading }) => {
             style={{ width: 8, height: 8, borderRadius: 99, background: '#2EE6C0', display: 'inline-block' }}
           />
         </div>
-        <p style={{ color: '#9AA3AD', margin: '12px 0 0', fontSize: 13 }}>
-          Beyond listening. Into understanding.
-        </p>
       </div>
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 16 }}>

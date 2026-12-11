@@ -45,11 +45,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const NimiteimWordmark(
-                  logoSize: 56,
-                  fontSize: 26,
-                  showTagline: true,
-                ),
+                const NimiteimWordmark(logoSize: 56, fontSize: 26),
                 const SizedBox(height: 32),
                 Text(
                   'Welcome back',

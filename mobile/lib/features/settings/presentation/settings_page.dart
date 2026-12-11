@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
-import '../../../app/theme.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/services/providers.dart';
 import '../../../shared/widgets/async_value_view.dart';
@@ -48,8 +47,8 @@ class SettingsPage extends ConsumerWidget {
           _SectionTitle('About'),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text(NimiteimTheme.company),
-            subtitle: const Text(NimiteimTheme.tagline),
+            title: const Text('Nimiteim'),
+            subtitle: const Text('Meeting recorder'),
             trailing: const Icon(Icons.chevron_right),
             enabled: false,
           ),
@@ -73,7 +72,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              'Nimiteim Technologies',
+              'Nimiteim',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
-import '../../../app/theme.dart';
 import '../../../core/models/meeting.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/services/providers.dart';
@@ -80,23 +79,11 @@ class _Greeting extends StatelessWidget {
         ? 'Good afternoon'
         : 'Good evening';
     final name = (user?.firstName.isNotEmpty ?? false) ? user!.firstName : null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          name == null ? salutation : '$salutation, $name',
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          NimiteimTheme.tagline,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+    return Text(
+      name == null ? salutation : '$salutation, $name',
+      style: Theme.of(
+        context,
+      ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 }
