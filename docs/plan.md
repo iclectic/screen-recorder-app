@@ -4,6 +4,8 @@
 
 # Nimiteim plan
 
+The build order we follow is [plan.md](../plan.md), at the repository root. This file is the design behind those steps: the threat model, the system shape, and the release checklist. If the two disagree about what to build next, follow `plan.md` and fix this file.
+
 How Nimiteim reaches the meeting-memory loop people already recognise from [MeetJamie](https://www.meetjamie.ai/), at a bar a staff engineer would sign: private by default, obvious when it is listening, and precise about what it knows.
 
 This is a build plan, not a calendar. Each phase has an outcome and a definition of done. A phase is finished when that definition is true in the product and covered by tests, not when the code exists somewhere on a branch.
@@ -416,6 +418,7 @@ Use this on the pull request that calls a build ready.
 | Recorder states | `mobile/lib/features/recorder/` |
 | Speech and drafting | new files beside intelligence, behind interfaces |
 | Desktop capture | `src/`, growing the same states rather than a second vocabulary |
-| This plan | `docs/plan.md` |
+| The build order | `plan.md` |
+| This design | `docs/plan.md` |
 
 When a phase lands, update the "What you can do today" table in the root README in the same pull request. The plan and the table are not allowed to disagree.

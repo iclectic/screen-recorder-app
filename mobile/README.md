@@ -1,7 +1,7 @@
 # Nimiteim Mobile
 
 The iOS and Android client. The product story, the mark, and the build plan
-live in the [root README](../README.md) and the [plan](../docs/plan.md).
+live in the [root README](../README.md) and the [plan](../plan.md).
 
 > **Status:** On-device recorder. The app boots, authenticates when Supabase
 > is configured, and records with the microphone after you tap start. You pick
@@ -345,7 +345,7 @@ The path above is what the phone uses now. Upload is not wired to it.
 ## Roadmap
 
 The order of work, and the exit criteria for each phase, are in the
-[plan](../docs/plan.md). The milestones above are the earlier breakdown.
+[plan](../plan.md). The milestones above are the earlier breakdown.
 Where they disagree with the plan, the plan wins: local memory that survives
 a restart comes before upload, and a transcript is on-device before any
 model call.

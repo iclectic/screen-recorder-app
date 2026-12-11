@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/plan.md">Product plan</a>
+  <a href="plan.md">Plan</a>
   &nbsp;·&nbsp;
   <a href="mobile/README.md">Mobile</a>
   &nbsp;·&nbsp;
@@ -42,7 +42,7 @@ The git repository is still named `screen-recorder-app`. The product name, in th
   </tr>
 </table>
 
-The two clients do not yet share one meeting record. The phone is where the note, the brief, and Ask live. The desktop app is the capture prototype. The [plan](docs/plan.md) is how they become one product.
+The two clients do not yet share one meeting record. The phone is where the note, the brief, and Ask live. The desktop app is the capture prototype. The [plan](plan.md) is the ordered build.
 
 | | Today |
 | --- | --- |
@@ -105,9 +105,10 @@ Source files: [`docs/brand/wordmark.svg`](docs/brand/wordmark.svg) and [`docs/br
 
 ```
 screen-recorder-app/
+├── plan.md             # The build we follow, one step at a time
 ├── docs/
 │   ├── brand/          # Wordmark and mark
-│   ├── plan.md         # Product and engineering plan
+│   ├── plan.md         # Design notes behind the build
 │   ├── api.md          # Desktop API notes
 │   └── user-flows.md   # Desktop capture flows
 ├── mobile/             # Nimiteim on iOS and Android (Flutter)
@@ -161,7 +162,7 @@ npm start
 
 ## Principles
 
-These are the rules a change has to keep. The [plan](docs/plan.md) turns them into phases with exit criteria.
+These are the rules a change has to keep. The [plan](plan.md) turns them into steps with a test for each one.
 
 1. **Nimiteim never joins the meeting.** Capture happens on a device the person is already using.
 2. **Recording is obvious.** A label, a timer, and a colour. Never colour alone.
@@ -176,7 +177,7 @@ These are the rules a change has to keep. The [plan](docs/plan.md) turns them in
 
 ## The plan, in short
 
-The full document is [docs/plan.md](docs/plan.md). This is the order of work.
+The steps we follow are in [plan.md](plan.md). This is the order of work.
 
 | Phase | Outcome |
 | --- | --- |
@@ -221,4 +222,4 @@ The plan's release section is the list a build has to pass before it is called d
 
 ## Status
 
-Nimiteim records, holds a note for the session, briefs you from it, and answers from the lines you kept. Transcription, a note that survives a restart, calendar, and a shared record between phone and desktop are the next build. The order and the exit criteria are in [the plan](docs/plan.md).
+Nimiteim records, holds a note for the session, briefs you from it, and answers from the lines you kept. Transcription, a note that survives a restart, calendar, and a shared record between phone and desktop are the next build. The order and the exit test for each step are in [plan.md](plan.md).
