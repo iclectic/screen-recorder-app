@@ -1,6 +1,6 @@
-import 'package:nutrivoya/core/api/api_exception.dart';
-import 'package:nutrivoya/core/models/meeting.dart';
-import 'package:nutrivoya/features/meetings/data/meeting_repository.dart';
+import 'package:nimiteim/core/api/api_exception.dart';
+import 'package:nimiteim/core/models/meeting.dart';
+import 'package:nimiteim/features/meetings/data/meeting_repository.dart';
 
 /// A fake [MeetingRepository] for tests.
 class FakeMeetingRepository implements MeetingRepository {

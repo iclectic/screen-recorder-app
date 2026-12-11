@@ -1,6 +1,6 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-/// Public, client-safe configuration for the Nutrivoya mobile app.
+/// Public, client-safe configuration for the Nimiteim mobile app.
 ///
 /// Values are loaded from `.env` (see `.env.example`) via `flutter_dotenv`.
 /// Only public values belong here — never service-role keys, API secrets, or

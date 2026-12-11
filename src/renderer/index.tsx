@@ -310,7 +310,7 @@ const App = () => {
       const label = videoTrack?.label?.toLowerCase() || '';
       // Common Electron window labels: 'screen', 'window', or app name
       // You may want to adjust this logic for your actual app label
-      const selfKeywords = ['screen recorder app', 'electron', 'window', 'screen'];
+      const selfKeywords = ['nimiteim', 'screen recorder app', 'electron', 'window', 'screen'];
       const isSelf = selfKeywords.some(keyword => label.includes(keyword));
       setIsSelfCapture(isSelf);
       // Show recording toolbar window

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:nutrivoya/core/api/api_exception.dart';
-import 'package:nutrivoya/core/models/user_profile.dart';
-import 'package:nutrivoya/features/auth/data/auth_repository.dart';
+import 'package:nimiteim/core/api/api_exception.dart';
+import 'package:nimiteim/core/models/user_profile.dart';
+import 'package:nimiteim/features/auth/data/auth_repository.dart';
 
 /// A fake [AuthRepository] for tests. Controls emitted auth state and
 /// records calls so controllers can be exercised without Supabase.

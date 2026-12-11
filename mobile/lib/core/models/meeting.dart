@@ -6,7 +6,7 @@ import 'enums.dart';
 // MeetingStatus without a separate import.
 export 'enums.dart';
 
-/// A Nutrivoya meeting — a single captured conversation or conference.
+/// A Nimiteim meeting — a single captured conversation or conference.
 ///
 /// Mirrors the `meetings` table in Supabase. The mobile app initially creates
 /// [MeetingType.inPerson], [MeetingType.conference], and [MeetingType.voiceMemo]

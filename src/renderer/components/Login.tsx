@@ -32,7 +32,10 @@ const Login: React.FC<LoginProps> = ({ onLogin, error, loading }) => {
         borderRadius: 8,
       }}
     >
-      <h2 style={{ textAlign: 'center', marginBottom: 24 }}>AutoAdvise Login</h2>
+      <h2 style={{ textAlign: 'center', marginBottom: 8 }}>Nimiteim</h2>
+      <p style={{ textAlign: 'center', marginTop: 0, marginBottom: 24, color: '#444' }}>
+        Record the meeting on this computer. No bot joins the call.
+      </p>
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 16 }}>
           <label htmlFor="username" style={{ display: 'block', marginBottom: 4 }}>

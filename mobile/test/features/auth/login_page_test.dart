@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrivoya/features/auth/presentation/login_page.dart';
+import 'package:nimiteim/features/auth/presentation/login_page.dart';
 
 import '../../helpers/fake_repositories.dart';
 import '../../helpers/test_overrides.dart';
 
 void main() {
-  testWidgets('LoginPage shows Nutrivoya branding and sign in button', (
+  testWidgets('LoginPage shows Nimiteim branding and sign in button', (
     tester,
   ) async {
     final auth = FakeAuthRepository();
@@ -23,10 +23,10 @@ void main() {
     // loading state clears and the Sign In button becomes tappable.
     await tester.pumpAndSettle();
 
-    expect(find.text('Nutrivoya'), findsOneWidget);
+    expect(find.text('Nimiteim'), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sign In'), findsOneWidget);
-    expect(find.text('New to Nutrivoya?'), findsOneWidget);
+    expect(find.text('New to Nimiteim?'), findsOneWidget);
   });
 
   testWidgets('LoginPage validates empty email and password', (tester) async {

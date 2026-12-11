@@ -1,36 +1,39 @@
-# Nutrivoya
+# Nimiteim
 
-Nutrivoya is an AI-powered meeting recorder, audio conferencing, transcription,
-and meeting intelligence application.
+Nimiteim is a meeting recorder that stays out of the call.
 
-This repository contains two Nutrivoya clients that share the same backend,
-account system, meetings, recordings, transcripts, AI-generated notes, and
-action items:
+It is the product name everywhere in this repository. The git repository is
+still `screen-recorder-app`.
 
-- **Nutrivoya Desktop** — the existing Electron + React screen-recording
-  application (`src/`, `backend/`). It provides desktop screen capture, desktop
-  microphone/system audio, and desktop meeting recording.
-- **Nutrivoya Mobile** — a Flutter app for iOS and Android (`mobile/`). It
-  provides in-person microphone recording, voice notes, audio conferencing,
-  meeting history, transcripts, summaries, and action items.
+Two clients share one idea: capture the conversation on a device you already
+have, with no guest bot in the meeting.
 
-> The repository name (`screen-recorder-app`) is retained for now; the
-> user-facing product name is **Nutrivoya** everywhere.
+- **Nimiteim Desktop** (`src/`, `backend/`) records a window and its audio on
+  this computer, so a Zoom, Meet, or Teams call can be captured without anyone
+  else joining.
+- **Nimiteim Mobile** (`mobile/`) records an in-person conversation on the
+  phone microphone. You pick the note shape first. The audio file and the
+  notes stay on the device. Home shows open actions and recent decisions
+  before the next conversation, and Ask quotes the line they came from.
+
+Ask searches text you kept. It does not call a model, and it does not upload
+the recording. Automatic transcription and upload are still later milestones.
 
 ## Repository layout
 
 ```
 screen-recorder-app/
-├── src/            # Nutrivoya Desktop (Electron + React)
+├── src/            # Nimiteim Desktop (Electron + React)
 ├── backend/        # Node/Express upload backend (prototype)
 ├── docs/           # Existing desktop API & user-flow docs
-├── mobile/         # Nutrivoya Mobile (Flutter) — see mobile/README.md
+├── mobile/         # Nimiteim Mobile (Flutter) — see mobile/README.md
 └── README.md
 ```
 
-## Nutrivoya Desktop (Electron)
+## Nimiteim Desktop (Electron)
 
-A secure, user-friendly screen recording desktop application built with Electron and React.
+Records the meeting on this computer. No bot joins the call. The window title
+is Nimiteim.
 
 ## Features
 - **User Consent & Permissions**: Prompts for user consent and audio permissions before recording.
@@ -64,13 +67,13 @@ A secure, user-friendly screen recording desktop application built with Electron
 ## Documentation
 - [API Reference](docs/api.md)
 - [User Flows](docs/user-flows.md)
-- [Nutrivoya Mobile](mobile/README.md)
+- [Nimiteim Mobile](mobile/README.md)
 
-## Nutrivoya Mobile (Flutter)
+## Nimiteim Mobile (Flutter)
 
-The Flutter mobile client lives in `mobile/`. It is at Milestone 1
-(Foundation): authentication, navigation, meeting models, and the meeting shell
-are in place; recording and conferencing arrive in later milestones.
+The Flutter client lives in `mobile/`. You can record on the phone, keep
+structured notes on the device, walk in with a brief from those notes, and
+ask what was said. Conferencing and automatic transcription are still ahead.
 
 Quick start:
 
@@ -92,4 +95,4 @@ roadmap.
 
 ---
 
-© 2026 Nutrivoya
+© 2026 Nimiteim

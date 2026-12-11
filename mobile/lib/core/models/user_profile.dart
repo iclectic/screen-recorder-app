@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// A Nutrivoya user profile.
+/// A Nimiteim user profile.
 ///
 /// Mirrors the `profiles` table in Supabase. The `id` matches the Supabase
 /// auth user id.

@@ -1,13 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrivoya/features/conference/presentation/create_conference_page.dart';
-import 'package:nutrivoya/features/recorder/presentation/recorder_page.dart';
+import 'package:nimiteim/features/conference/presentation/create_conference_page.dart';
+import 'package:nimiteim/features/memory/application/meeting_memory.dart';
+import 'package:nimiteim/features/recorder/application/recorder_controller.dart';
+import 'package:nimiteim/features/recorder/data/audio_recorder_service.dart';
+import 'package:nimiteim/features/recorder/presentation/recorder_page.dart';
 
 void main() {
-  testWidgets('RecorderPage placeholder renders', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: RecorderPage()));
-    expect(find.text('Record Conversation'), findsWidgets);
-    expect(find.text('Recorder coming soon'), findsOneWidget);
+  testWidgets('RecorderPage asks before the microphone starts', (tester) async {
+    final clock = _ManualClock();
+    final controller = RecorderController(
+      recorder: _FakeAudioRecorder(),
+      paths: _FakePaths(),
+      memory: MeetingMemoryController(),
+      clock: clock,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recorderControllerProvider.overrideWith((ref) => controller),
+        ],
+        child: const MaterialApp(home: RecorderPage()),
+      ),
+    );
+
+    expect(find.text('Start recording'), findsOneWidget);
+    expect(find.textContaining('stays on this device'), findsOneWidget);
+    expect(find.text('Recording'), findsNothing);
+
+    await tester.tap(find.text('Start recording'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recording'), findsWidgets);
+    clock.tick();
+    await tester.pump();
+    expect(find.text('00:01'), findsOneWidget);
+
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep this conversation'), findsOneWidget);
+    expect(
+      find.text('Keep on this device', skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('CreateConferencePage placeholder renders for new meeting', (
@@ -27,4 +64,49 @@ void main() {
     expect(find.text('Join Meeting'), findsWidgets);
     expect(find.text('Joining coming soon'), findsOneWidget);
   });
+}
+
+class _FakeAudioRecorder implements AudioRecorderService {
+  String? path;
+
+  @override
+  Future<bool> hasPermission() async => true;
+
+  @override
+  Future<void> start(String path) async {
+    this.path = path;
+  }
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
+  Future<String?> stop() async => path;
+}
+
+class _FakePaths implements RecordingPathProvider {
+  @override
+  Future<String> newRecordingPath() async => '/tmp/nimiteim-test.m4a';
+
+  @override
+  Future<void> deleteIfPresent(String path) async {}
+}
+
+class _ManualClock implements ElapsedClock {
+  void Function()? onTick;
+
+  @override
+  void start(void Function() onTick) {
+    this.onTick = onTick;
+  }
+
+  @override
+  void stop() {
+    onTick = null;
+  }
+
+  void tick() => onTick?.call();
 }

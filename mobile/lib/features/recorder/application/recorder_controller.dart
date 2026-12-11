@@ -1,0 +1,315 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/note_template.dart';
+import '../../../core/models/action_item.dart';
+import '../../../core/models/meeting_notes.dart';
+import '../../../core/models/transcript_segment.dart';
+import '../../memory/application/meeting_memory.dart';
+import '../data/audio_recorder_service.dart';
+import '../data/record_audio_recorder_service.dart';
+
+/// Where the recorder screen is. [consent] is the only phase that can start
+/// the microphone.
+enum RecorderPhase { consent, recording, paused, review }
+
+class RecorderState {
+  const RecorderState({
+    this.phase = RecorderPhase.consent,
+    this.template = NoteTemplate.general,
+    this.elapsed = Duration.zero,
+    this.audioPath,
+    this.error,
+    this.busy = false,
+  });
+
+  final RecorderPhase phase;
+  final NoteTemplate template;
+  final Duration elapsed;
+  final String? audioPath;
+  final String? error;
+  final bool busy;
+
+  bool get isLive =>
+      phase == RecorderPhase.recording || phase == RecorderPhase.paused;
+
+  String get formattedElapsed {
+    final total = elapsed.inSeconds;
+    final minutes = (total ~/ 60).toString().padLeft(2, '0');
+    final seconds = (total % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  RecorderState copyWith({
+    RecorderPhase? phase,
+    NoteTemplate? template,
+    Duration? elapsed,
+    String? audioPath,
+    String? error,
+    bool clearError = false,
+    bool clearAudioPath = false,
+    bool? busy,
+  }) {
+    return RecorderState(
+      phase: phase ?? this.phase,
+      template: template ?? this.template,
+      elapsed: elapsed ?? this.elapsed,
+      audioPath: clearAudioPath ? null : (audioPath ?? this.audioPath),
+      error: clearError ? null : (error ?? this.error),
+      busy: busy ?? this.busy,
+    );
+  }
+}
+
+/// Ticks the elapsed time while a recording is running. Tests pass a manual clock.
+abstract class ElapsedClock {
+  void start(void Function() onTick);
+  void stop();
+}
+
+class PeriodicElapsedClock implements ElapsedClock {
+  Timer? _timer;
+
+  @override
+  void start(void Function() onTick) {
+    stop();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => onTick());
+  }
+
+  @override
+  void stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+}
+
+class RecorderController extends StateNotifier<RecorderState> {
+  RecorderController({
+    required AudioRecorderService recorder,
+    required RecordingPathProvider paths,
+    required MeetingMemoryController memory,
+    ElapsedClock? clock,
+    DateTime Function()? now,
+    String Function()? idFactory,
+  }) : _recorder = recorder,
+       _paths = paths,
+       _memory = memory,
+       _clock = clock ?? PeriodicElapsedClock(),
+       _now = now ?? DateTime.now,
+       _idFactory = idFactory,
+       super(const RecorderState());
+
+  final AudioRecorderService _recorder;
+  final RecordingPathProvider _paths;
+  final MeetingMemoryController _memory;
+  final ElapsedClock _clock;
+  final DateTime Function() _now;
+  final String Function()? _idFactory;
+
+  void setTemplate(NoteTemplate template) {
+    if (state.phase != RecorderPhase.consent) return;
+    state = state.copyWith(template: template);
+  }
+
+  Future<void> start() async {
+    if (state.phase != RecorderPhase.consent || state.busy) return;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final allowed = await _recorder.hasPermission();
+      if (!allowed) {
+        state = state.copyWith(
+          busy: false,
+          error: 'Microphone permission is required to record.',
+        );
+        return;
+      }
+      final path = await _paths.newRecordingPath();
+      await _recorder.start(path);
+      state = state.copyWith(
+        phase: RecorderPhase.recording,
+        audioPath: path,
+        elapsed: Duration.zero,
+        busy: false,
+        clearError: true,
+      );
+      _clock.start(_onTick);
+    } catch (_) {
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not start the recording. Try again.',
+      );
+    }
+  }
+
+  Future<void> pause() async {
+    if (state.phase != RecorderPhase.recording || state.busy) return;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _recorder.pause();
+      _clock.stop();
+      state = state.copyWith(phase: RecorderPhase.paused, busy: false);
+    } catch (_) {
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not pause the recording.',
+      );
+    }
+  }
+
+  Future<void> resume() async {
+    if (state.phase != RecorderPhase.paused || state.busy) return;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _recorder.resume();
+      state = state.copyWith(phase: RecorderPhase.recording, busy: false);
+      _clock.start(_onTick);
+    } catch (_) {
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not resume the recording.',
+      );
+    }
+  }
+
+  Future<void> stop() async {
+    final live =
+        state.phase == RecorderPhase.recording ||
+        state.phase == RecorderPhase.paused;
+    if (!live || state.busy) return;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final path = await _recorder.stop();
+      _clock.stop();
+      state = state.copyWith(
+        phase: RecorderPhase.review,
+        audioPath: path ?? state.audioPath,
+        busy: false,
+      );
+    } catch (_) {
+      _clock.stop();
+      state = state.copyWith(
+        busy: false,
+        error: 'Could not stop the recording.',
+      );
+    }
+  }
+
+  /// Drops the take and returns to the consent screen. The audio file is deleted.
+  Future<void> discard() async {
+    if (state.phase != RecorderPhase.review) return;
+    final path = state.audioPath;
+    _clock.stop();
+    if (path != null) {
+      await _paths.deleteIfPresent(path);
+    }
+    state = RecorderState(template: state.template);
+  }
+
+  /// Saves notes on this device. Returns null unless the take is in review.
+  CapturedMeeting? keep({
+    required String title,
+    required String summary,
+    required String decisionsText,
+    required String actionsText,
+    required String transcriptText,
+  }) {
+    if (state.phase != RecorderPhase.review) return null;
+    final capturedAt = _now();
+    final id =
+        _idFactory?.call() ?? 'local-${capturedAt.microsecondsSinceEpoch}';
+    final trimmedTitle = title.trim().isEmpty
+        ? '${state.template.label} · ${_dateLabel(capturedAt)}'
+        : title.trim();
+    final decisions = _lines(decisionsText);
+    final actionLines = _lines(actionsText);
+    final meeting = CapturedMeeting(
+      id: id,
+      title: trimmedTitle,
+      template: state.template,
+      capturedAt: capturedAt,
+      duration: state.elapsed,
+      audioPath: state.audioPath,
+      notes: MeetingNotes(
+        id: '$id-notes',
+        meetingId: id,
+        summary: summary.trim().isEmpty ? null : summary.trim(),
+        keyDecisions: decisions,
+        topics: [state.template.label],
+      ),
+      transcript: _segments(id, transcriptText),
+      actions: [
+        for (var i = 0; i < actionLines.length; i++)
+          ActionItem(
+            id: '$id-action-$i',
+            meetingId: id,
+            description: actionLines[i],
+          ),
+      ],
+    );
+    _memory.add(meeting);
+    state = RecorderState(template: state.template);
+    return meeting;
+  }
+
+  void _onTick() {
+    if (state.phase != RecorderPhase.recording) return;
+    state = state.copyWith(elapsed: state.elapsed + const Duration(seconds: 1));
+  }
+
+  @override
+  void dispose() {
+    _clock.stop();
+    super.dispose();
+  }
+}
+
+final audioRecorderServiceProvider = Provider<AudioRecorderService>((ref) {
+  return RecordAudioRecorderService();
+});
+
+final recordingPathProvider = Provider<RecordingPathProvider>((ref) {
+  return AppRecordingPathProvider();
+});
+
+final recorderControllerProvider =
+    StateNotifierProvider<RecorderController, RecorderState>((ref) {
+      return RecorderController(
+        recorder: ref.watch(audioRecorderServiceProvider),
+        paths: ref.watch(recordingPathProvider),
+        memory: ref.watch(meetingMemoryProvider.notifier),
+      );
+    });
+
+List<String> _lines(String raw) {
+  return raw
+      .split(RegExp(r'\r?\n'))
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+}
+
+List<TranscriptSegment> _segments(String meetingId, String raw) {
+  final lines = _lines(raw);
+  final speaker = RegExp(r'^([^:]{1,40}):\s*(.+)$');
+  final segments = <TranscriptSegment>[];
+  for (var i = 0; i < lines.length; i++) {
+    final match = speaker.firstMatch(lines[i]);
+    segments.add(
+      TranscriptSegment(
+        id: '$meetingId-seg-$i',
+        meetingId: meetingId,
+        text: match?.group(2) ?? lines[i],
+        speakerLabel: match?.group(1)?.trim(),
+      ),
+    );
+  }
+  return segments;
+}
+
+String _dateLabel(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$month-$day';
+}

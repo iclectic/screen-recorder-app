@@ -20,43 +20,43 @@ final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authControllerProvider);
 
   return GoRouter(
-    initialLocation: NutrivoyaRoutes.home,
+    initialLocation: NimiteimRoutes.home,
     refreshListenable: _AuthListenable(ref),
     redirect: (context, state) {
       final isAuthenticated = auth.isAuthenticated;
       final isUnknown = auth.status == AuthStatus.unknown;
       final location = state.matchedLocation;
       final isAuthRoute =
-          location == NutrivoyaRoutes.login ||
-          location == NutrivoyaRoutes.signUp ||
-          location == NutrivoyaRoutes.splash;
+          location == NimiteimRoutes.login ||
+          location == NimiteimRoutes.signUp ||
+          location == NimiteimRoutes.splash;
 
       // While session restoration is in flight, show the splash route.
       if (isUnknown) {
-        return isAuthRoute ? null : NutrivoyaRoutes.splash;
+        return isAuthRoute ? null : NimiteimRoutes.splash;
       }
 
       if (!isAuthenticated && !isAuthRoute) {
-        return NutrivoyaRoutes.login;
+        return NimiteimRoutes.login;
       }
 
-      if (isAuthenticated && isAuthRoute && location != NutrivoyaRoutes.home) {
-        return NutrivoyaRoutes.home;
+      if (isAuthenticated && isAuthRoute && location != NimiteimRoutes.home) {
+        return NimiteimRoutes.home;
       }
 
       return null;
     },
     routes: [
       GoRoute(
-        path: NutrivoyaRoutes.splash,
+        path: NimiteimRoutes.splash,
         builder: (context, state) => const SplashPage(),
       ),
       GoRoute(
-        path: NutrivoyaRoutes.login,
+        path: NimiteimRoutes.login,
         builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
-        path: NutrivoyaRoutes.signUp,
+        path: NimiteimRoutes.signUp,
         builder: (context, state) => const SignUpPage(),
       ),
       // Authenticated area uses a shell with bottom navigation.
@@ -64,35 +64,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => _MainShell(child: child),
         routes: [
           GoRoute(
-            path: NutrivoyaRoutes.home,
+            path: NimiteimRoutes.home,
             builder: (context, state) => const HomePage(),
           ),
           GoRoute(
-            path: NutrivoyaRoutes.meetings,
+            path: NimiteimRoutes.meetings,
             builder: (context, state) => const MeetingsPage(),
           ),
           GoRoute(
-            path: NutrivoyaRoutes.meetingDetail,
+            path: NimiteimRoutes.meetingDetail,
             builder: (context, state) =>
                 MeetingDetailPage(meetingId: state.pathParameters['id']!),
           ),
           GoRoute(
-            path: NutrivoyaRoutes.settings,
+            path: NimiteimRoutes.settings,
             builder: (context, state) => const SettingsPage(),
           ),
         ],
       ),
       // Full-screen routes outside the bottom-nav shell.
       GoRoute(
-        path: NutrivoyaRoutes.record,
+        path: NimiteimRoutes.record,
         builder: (context, state) => const RecorderPage(),
       ),
       GoRoute(
-        path: NutrivoyaRoutes.conferenceNew,
+        path: NimiteimRoutes.conferenceNew,
         builder: (context, state) => const CreateConferencePage(),
       ),
       GoRoute(
-        path: NutrivoyaRoutes.conferenceRoom,
+        path: NimiteimRoutes.conferenceRoom,
         builder: (context, state) =>
             CreateConferencePage(meetingId: state.pathParameters['id']),
       ),
@@ -128,9 +128,9 @@ class _MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final index = switch (location) {
-      NutrivoyaRoutes.home => 0,
-      NutrivoyaRoutes.meetings => 1,
-      NutrivoyaRoutes.settings => 2,
+      NimiteimRoutes.home => 0,
+      NimiteimRoutes.meetings => 1,
+      NimiteimRoutes.settings => 2,
       _ when location.startsWith('/meetings/') => 1,
       _ => 0,
     };
@@ -142,11 +142,11 @@ class _MainShell extends StatelessWidget {
         onTap: (i) {
           switch (i) {
             case 0:
-              context.go(NutrivoyaRoutes.home);
+              context.go(NimiteimRoutes.home);
             case 1:
-              context.go(NutrivoyaRoutes.meetings);
+              context.go(NimiteimRoutes.meetings);
             case 2:
-              context.go(NutrivoyaRoutes.settings);
+              context.go(NimiteimRoutes.settings);
           }
         },
         items: const [

@@ -13,7 +13,7 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: const [
-            NutrivoyaWordmark(logoSize: 64, fontSize: 28),
+            NimiteimWordmark(logoSize: 64, fontSize: 28),
             SizedBox(height: 32),
             CircularProgressIndicator(strokeCap: StrokeCap.round),
           ],

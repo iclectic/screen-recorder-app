@@ -1,4 +1,4 @@
-package com.nutrivoya.app
+package com.nimiteim.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// A small branded logo mark for Nutrivoya. A simple monogram in a rounded
+/// A small branded logo mark for Nimiteim. A simple monogram in a rounded
 /// container — intentionally original, not copied from any other product.
-class NutrivoyaLogo extends StatelessWidget {
-  const NutrivoyaLogo({super.key, this.size = 56});
+class NimiteimLogo extends StatelessWidget {
+  const NimiteimLogo({super.key, this.size = 56});
 
   final double size;
 
@@ -31,9 +31,9 @@ class NutrivoyaLogo extends StatelessWidget {
   }
 }
 
-/// A full Nutrivoya wordmark with logo.
-class NutrivoyaWordmark extends StatelessWidget {
-  const NutrivoyaWordmark({super.key, this.logoSize = 40, this.fontSize = 22});
+/// A full Nimiteim wordmark with logo.
+class NimiteimWordmark extends StatelessWidget {
+  const NimiteimWordmark({super.key, this.logoSize = 40, this.fontSize = 22});
 
   final double logoSize;
   final double fontSize;
@@ -43,10 +43,10 @@ class NutrivoyaWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        NutrivoyaLogo(size: logoSize),
+        NimiteimLogo(size: logoSize),
         const SizedBox(width: 12),
         Text(
-          'Nutrivoya',
+          'Nimiteim',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontSize: fontSize,
             fontWeight: FontWeight.w700,

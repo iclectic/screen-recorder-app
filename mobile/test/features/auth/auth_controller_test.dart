@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrivoya/core/models/user_profile.dart';
-import 'package:nutrivoya/core/services/providers.dart';
+import 'package:nimiteim/core/models/user_profile.dart';
+import 'package:nimiteim/core/services/providers.dart';
 
 import '../../helpers/fake_repositories.dart';
 

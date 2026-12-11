@@ -1,8 +1,8 @@
-# Screen Recording Application — Functional Specification
+# Nimiteim Desktop — Screen Recording
 
 ## 1. Introduction
 
-This document describes the functional requirements and behaviors for the Screen Recording Application, an extension to the AutoAdvise platform. It specifies user authentication, core application features, and notification behaviors.
+This document describes the desktop capture client for **Nimiteim**. It records a meeting on this computer without putting a bot in the call. It specifies user authentication, core application features, and notification behaviors. Sign-in still uses the AutoAdvise credential API described below.
 
 ## 2. Authentication and Session Management
 

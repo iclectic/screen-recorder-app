@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Central Nutrivoya visual identity.
+/// Central Nimiteim visual identity.
 ///
 /// An original, calm, professional palette built around a deep teal-green
 /// primary with warm neutral surfaces. Material 3 is used throughout, with
 /// both light and dark themes derived from a single seed color so the brand
 /// stays consistent across modes.
-class NutrivoyaTheme {
-  NutrivoyaTheme._();
+class NimiteimTheme {
+  NimiteimTheme._();
 
   /// Brand seed color used to derive the Material 3 color schemes.
   static const Color seed = Color(0xFF0F766E);

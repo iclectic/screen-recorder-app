@@ -1,24 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/intelligence/captured_meeting.dart';
 import '../../../core/models/meeting.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../memory/application/meeting_memory.dart';
 import '../application/meetings_controller.dart';
+import 'local_meeting_view.dart';
 
-/// Nutrivoya meeting detail screen with Summary / Transcript / Actions tabs.
+/// Meeting detail with Summary / Transcript / Actions tabs.
 ///
-/// For Milestone 1 this is a shell: it renders the meeting header and tab
-/// structure with placeholder content for transcript, notes, and action items,
-/// which are populated in later milestones once the processing pipeline is
-/// wired up.
+/// A conversation kept on this device renders its notes, transcript lines, and
+/// actions. A cloud meeting still shows the processing shell until transcription
+/// is connected.
 class MeetingDetailPage extends ConsumerWidget {
   const MeetingDetailPage({super.key, required this.meetingId});
 
   final String meetingId;
 
+  CapturedMeeting? _captured(List<CapturedMeeting> meetings) {
+    for (final meeting in meetings) {
+      if (meeting.id == meetingId) return meeting;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final captured = _captured(ref.watch(meetingMemoryProvider));
+    if (captured != null) {
+      return LocalMeetingView(meeting: captured);
+    }
+
     final meetingAsync = ref.watch(meetingByIdProvider(meetingId));
 
     return DefaultTabController(
@@ -67,15 +81,14 @@ class _MeetingHeader extends StatelessWidget {
         children: [
           Text(
             meeting.title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
             [
               meeting.type.label,
-              if (date != null) NutrivoyaFormatting.dayAndTime(date),
+              if (date != null) NimiteimFormatting.dayAndTime(date),
               if (meeting.formattedDuration.isNotEmpty)
                 meeting.formattedDuration,
             ].join(' · '),
@@ -186,7 +199,7 @@ class _ProcessingNotice extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              'Nutrivoya is preparing your meeting notes. You can leave this '
+              'Nimiteim is preparing your meeting notes. You can leave this '
               'screen — we will keep processing.',
               style: TextStyle(color: scheme.onTertiaryContainer),
             ),
@@ -223,9 +236,8 @@ class _PlaceholderSection extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(

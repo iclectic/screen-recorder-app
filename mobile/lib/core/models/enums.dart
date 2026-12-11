@@ -1,7 +1,7 @@
 /// The kind of capture a meeting originated from.
 ///
 /// The mobile app initially uses [inPerson], [conference], and [voiceMemo].
-/// [desktopCapture] exists for compatibility with the future Nutrivoya
+/// [desktopCapture] exists for compatibility with the future Nimiteim
 /// desktop client and is not created by the mobile app.
 enum MeetingType {
   inPerson,

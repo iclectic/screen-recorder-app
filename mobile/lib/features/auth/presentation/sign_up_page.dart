@@ -7,7 +7,7 @@ import '../../../core/services/providers.dart';
 import '../../../shared/widgets/async_value_view.dart';
 import '../application/auth_controller.dart';
 
-/// Nutrivoya sign-up screen.
+/// Nimiteim sign-up screen.
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
 
@@ -46,13 +46,12 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const NutrivoyaWordmark(logoSize: 56, fontSize: 26),
+                const NimiteimWordmark(logoSize: 56, fontSize: 26),
                 const SizedBox(height: 28),
                 Text(
-                  'Create your Nutrivoya account',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  'Create your Nimiteim account',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 24),
                 TextFormField(
@@ -128,7 +127,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     TextButton(
                       onPressed: isLoading
                           ? null
-                          : () => context.go(NutrivoyaRoutes.login),
+                          : () => context.go(NimiteimRoutes.login),
                       child: const Text('Sign in'),
                     ),
                   ],

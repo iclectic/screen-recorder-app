@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrivoya/features/auth/presentation/sign_up_page.dart';
+import 'package:nimiteim/features/auth/presentation/sign_up_page.dart';
 
 import '../../helpers/fake_repositories.dart';
 import '../../helpers/test_overrides.dart';
 
 void main() {
-  testWidgets('SignUpPage shows Nutrivoya branding and create button', (
+  testWidgets('SignUpPage shows Nimiteim branding and create button', (
     tester,
   ) async {
     final container = makeTestContainer();
@@ -20,8 +20,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Nutrivoya'), findsOneWidget);
-    expect(find.text('Create your Nutrivoya account'), findsOneWidget);
+    expect(find.text('Nimiteim'), findsOneWidget);
+    expect(find.text('Create your Nimiteim account'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Create Account'), findsOneWidget);
   });
 
