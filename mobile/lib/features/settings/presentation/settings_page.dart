@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/services/providers.dart';
 import '../../../shared/widgets/async_value_view.dart';
@@ -47,8 +48,8 @@ class SettingsPage extends ConsumerWidget {
           _SectionTitle('About'),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('Nimiteim'),
-            subtitle: const Text('AI meeting recorder & intelligence'),
+            title: const Text(NimiteimTheme.company),
+            subtitle: const Text(NimiteimTheme.tagline),
             trailing: const Icon(Icons.chevron_right),
             enabled: false,
           ),
@@ -72,7 +73,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              'Nimiteim · recordings stay on this device',
+              'Nimiteim Technologies',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -155,8 +156,9 @@ class _ProfileSection extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 if (email != null)
                   Text(

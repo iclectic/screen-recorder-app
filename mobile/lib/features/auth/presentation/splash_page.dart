@@ -13,7 +13,7 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: const [
-            NimiteimWordmark(logoSize: 64, fontSize: 28),
+            NimiteimWordmark(logoSize: 64, fontSize: 28, showTagline: true),
             SizedBox(height: 32),
             CircularProgressIndicator(strokeCap: StrokeCap.round),
           ],

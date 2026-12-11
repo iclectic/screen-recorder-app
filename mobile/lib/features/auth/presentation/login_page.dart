@@ -45,12 +45,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const NimiteimWordmark(logoSize: 56, fontSize: 26),
+                const NimiteimWordmark(
+                  logoSize: 56,
+                  fontSize: 26,
+                  showTagline: true,
+                ),
                 const SizedBox(height: 32),
                 Text(
                   'Welcome back',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(

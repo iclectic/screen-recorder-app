@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nimiteim/app/theme.dart';
 import 'package:nimiteim/features/auth/presentation/sign_up_page.dart';
 
 import '../../helpers/fake_repositories.dart';
@@ -20,7 +21,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Nimiteim'), findsOneWidget);
+    expect(find.text('nimiteim'), findsOneWidget);
+    expect(find.text(NimiteimTheme.tagline), findsOneWidget);
     expect(find.text('Create your Nimiteim account'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Create Account'), findsOneWidget);
   });

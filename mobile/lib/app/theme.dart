@@ -2,15 +2,25 @@ import 'package:flutter/material.dart';
 
 /// Central Nimiteim visual identity.
 ///
-/// An original, calm, professional palette built around a deep teal-green
-/// primary with warm neutral surfaces. Material 3 is used throughout, with
-/// both light and dark themes derived from a single seed color so the brand
-/// stays consistent across modes.
+/// Mint waveform on a dark plate, with the line “Beyond listening. Into
+/// understanding.” Material 3 themes are derived from that mint.
 class NimiteimTheme {
   NimiteimTheme._();
 
+  /// Company behind the product.
+  static const String company = 'Nimiteim Technologies';
+
+  /// Brand line.
+  static const String tagline = 'Beyond listening. Into understanding.';
+
+  /// Mint used for the waveform and the dot.
+  static const Color mark = Color(0xFF2EE6C0);
+
+  /// Dark plate behind the wordmark.
+  static const Color plate = Color(0xFF161C24);
+
   /// Brand seed color used to derive the Material 3 color schemes.
-  static const Color seed = Color(0xFF0F766E);
+  static const Color seed = Color(0xFF14C4A8);
 
   /// Accent used for the active recording state (always paired with a label,
   /// never colour-only).

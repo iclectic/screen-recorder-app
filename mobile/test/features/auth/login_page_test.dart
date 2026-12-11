@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nimiteim/app/theme.dart';
 import 'package:nimiteim/features/auth/presentation/login_page.dart';
 
 import '../../helpers/fake_repositories.dart';
@@ -23,7 +24,8 @@ void main() {
     // loading state clears and the Sign In button becomes tappable.
     await tester.pumpAndSettle();
 
-    expect(find.text('Nimiteim'), findsOneWidget);
+    expect(find.text('nimiteim'), findsOneWidget);
+    expect(find.text(NimiteimTheme.tagline), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sign In'), findsOneWidget);
     expect(find.text('New to Nimiteim?'), findsOneWidget);
