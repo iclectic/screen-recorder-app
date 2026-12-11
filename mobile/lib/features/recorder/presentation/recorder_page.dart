@@ -382,6 +382,27 @@ class _ReviewBody extends StatelessWidget {
             border: OutlineInputBorder(),
           ),
         ),
+        if (state.transcribing) ...[
+          const SizedBox(height: 16),
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+          Text(
+            'Transcribing on this device',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
+        if (state.transcriptNotice != null) ...[
+          const SizedBox(height: 12),
+          Text(state.transcriptNotice!),
+        ],
+        if (state.draft.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          for (final line in state.draft)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text('Speaker  ${line.text}'),
+            ),
+        ],
         const SizedBox(height: 12),
         TextField(
           controller: transcript,

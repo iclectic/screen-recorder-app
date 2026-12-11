@@ -54,7 +54,7 @@ class SqliteMeetingStore implements MeetingStore {
     if (existing != null) return existing;
     final opened = await openDatabase(
       databasePath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE meetings (
@@ -69,9 +69,17 @@ class SqliteMeetingStore implements MeetingStore {
             key_decisions TEXT NOT NULL,
             topics TEXT NOT NULL,
             transcript TEXT NOT NULL,
-            actions TEXT NOT NULL
+            actions TEXT NOT NULL,
+            transcript_notice TEXT
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE meetings ADD COLUMN transcript_notice TEXT',
+          );
+        }
       },
     );
     _database = opened;
@@ -120,6 +128,7 @@ Map<String, Object?> _toRow(CapturedMeeting meeting) {
     'captured_at': meeting.capturedAt.toIso8601String(),
     'duration_ms': meeting.duration.inMilliseconds,
     'audio_path': meeting.audioPath,
+    'transcript_notice': meeting.transcriptNotice,
     'summary': meeting.notes.summary,
     'key_points': jsonEncode(meeting.notes.keyPoints),
     'key_decisions': jsonEncode(meeting.notes.keyDecisions),
@@ -157,6 +166,7 @@ CapturedMeeting _fromRow(Map<String, Object?> row) {
     capturedAt: DateTime.parse(row['captured_at']! as String),
     duration: Duration(milliseconds: row['duration_ms']! as int),
     audioPath: row['audio_path'] as String?,
+    transcriptNotice: row['transcript_notice'] as String?,
     notes: MeetingNotes(
       id: '$id-notes',
       meetingId: id,

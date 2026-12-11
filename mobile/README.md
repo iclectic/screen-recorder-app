@@ -7,8 +7,9 @@ live in the [root README](../README.md) and the [plan](../plan.md).
 > is configured, and records with the microphone after you tap start. You pick
 > a note shape, keep the note on the device, and Home briefs you from it. Ask
 > quotes a line from text you kept. The kept note is in a local SQLite
-> database, and the audio file stays on disk. Upload, automatic transcription,
-> and conferencing are still ahead.
+> database, and the audio file stays on disk. After you stop, transcription
+> runs on the device. This build has no speech model yet, so the note says so
+> and keeps the audio. Upload and conferencing are still ahead.
 
 ---
 
@@ -279,11 +280,13 @@ dependencies are mocked/faked — no real Supabase credentials are required.
 ## Known limitations
 
 - Conferencing is still a route placeholder.
-- Automatic transcription is not connected. Ask searches summary, decisions,
-  actions, and transcript lines you kept with the recording.
-- Notes kept from the phone recorder live in the app session. The audio file
-  remains on disk. Cloud meeting history is still the Supabase list, and
-  those records show placeholder notes until processing is connected.
+- Automatic transcription runs on the device after you stop. This build has
+  no speech model, so the saved note says the device cannot transcribe on its
+  own yet and the audio file stays. Ask searches summary, decisions, actions,
+  and transcript lines, including a line you edited.
+- Notes kept from the phone recorder live in SQLite, and the audio file stays
+  on disk. Cloud meeting history is still the Supabase list, and those records
+  show placeholder notes until processing is connected.
 - No push notifications yet.
 - No realtime meeting status updates yet (refresh via pull-to-refresh).
 - Supabase SQL migrations/RLS policies are documented but not shipped as files.

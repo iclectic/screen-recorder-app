@@ -1,18 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/models/transcript_segment.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../memory/application/meeting_memory.dart';
 import '../../memory/presentation/meeting_ask_box.dart';
 
 /// Detail for a conversation that was kept on this device.
-class LocalMeetingView extends StatelessWidget {
+class LocalMeetingView extends ConsumerWidget {
   const LocalMeetingView({super.key, required this.meeting});
 
   final CapturedMeeting meeting;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -29,7 +34,7 @@ class LocalMeetingView extends StatelessWidget {
         body: TabBarView(
           children: [
             _Summary(meeting: meeting),
-            _Transcript(meeting: meeting),
+            _Transcript(meeting: meeting, ref: ref),
             _Actions(meeting: meeting),
           ],
         ),
@@ -52,8 +57,9 @@ class _Summary extends StatelessWidget {
       children: [
         Text(
           meeting.title,
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         Text(
@@ -63,8 +69,9 @@ class _Summary extends StatelessWidget {
             meeting.formattedDuration,
             'On this device',
           ].join(' · '),
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
         Text(
@@ -77,8 +84,9 @@ class _Summary extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             'Decisions',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           for (final decision in meeting.notes.keyDecisions)
@@ -95,19 +103,22 @@ class _Summary extends StatelessWidget {
 }
 
 class _Transcript extends StatelessWidget {
-  const _Transcript({required this.meeting});
+  const _Transcript({required this.meeting, required this.ref});
 
   final CapturedMeeting meeting;
+  final WidgetRef ref;
 
   @override
   Widget build(BuildContext context) {
     if (meeting.transcript.isEmpty) {
-      return const EmptyStateView(
+      final notice = meeting.transcriptNotice;
+      return EmptyStateView(
         icon: Icons.notes_outlined,
         title: 'No transcript lines',
         message:
+            notice ??
             'Lines you paste when you keep a recording show up here, and Ask '
-            'can quote them.',
+                'can quote them.',
       );
     }
     return ListView.separated(
@@ -116,20 +127,88 @@ class _Transcript extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final segment = meeting.transcript[index];
-        final speaker = segment.speakerLabel;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (speaker != null && speaker.isNotEmpty)
-              Text(
-                speaker,
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            Text(segment.text),
-          ],
+        return _EditableLine(
+          key: ValueKey(segment.id),
+          segment: segment,
+          onCommit: (text) {
+            final lines = [
+              for (final line in meeting.transcript)
+                if (line.id == segment.id) line.copyWith(text: text) else line,
+            ];
+            unawaited(
+              ref
+                  .read(meetingMemoryProvider.notifier)
+                  .updateTranscript(meeting.id, transcript: lines),
+            );
+          },
         );
       },
+    );
+  }
+}
+
+class _EditableLine extends StatefulWidget {
+  const _EditableLine({
+    super.key,
+    required this.segment,
+    required this.onCommit,
+  });
+
+  final TranscriptSegment segment;
+  final ValueChanged<String> onCommit;
+
+  @override
+  State<_EditableLine> createState() => _EditableLineState();
+}
+
+class _EditableLineState extends State<_EditableLine> {
+  late final TextEditingController _text = TextEditingController(
+    text: widget.segment.text,
+  );
+
+  @override
+  void didUpdateWidget(_EditableLine oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.segment.text != widget.segment.text &&
+        _text.text != widget.segment.text) {
+      _text.text = widget.segment.text;
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _commit() {
+    final text = _text.text.trim();
+    if (text.isEmpty || text == widget.segment.text) return;
+    widget.onCommit(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final speaker = widget.segment.speakerLabel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (speaker != null && speaker.isNotEmpty)
+          Text(
+            speaker,
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        TextField(
+          controller: _text,
+          minLines: 1,
+          maxLines: 4,
+          onEditingComplete: _commit,
+          onTapOutside: (_) => _commit(),
+          decoration: const InputDecoration(border: InputBorder.none),
+        ),
+      ],
     );
   }
 }

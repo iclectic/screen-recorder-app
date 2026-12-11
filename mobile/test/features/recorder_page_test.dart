@@ -8,6 +8,7 @@ import 'package:nimiteim/features/memory/application/meeting_memory.dart';
 import 'package:nimiteim/features/memory/data/meeting_store.dart';
 import 'package:nimiteim/features/recorder/application/recorder_controller.dart';
 import 'package:nimiteim/features/recorder/data/audio_recorder_service.dart';
+import 'package:nimiteim/features/recorder/data/transcriber.dart';
 import 'package:nimiteim/features/recorder/presentation/recorder_page.dart';
 
 void main() {
@@ -17,6 +18,7 @@ void main() {
       recorder: _FakeAudioRecorder(),
       paths: _FakePaths(),
       memory: MeetingMemoryController(MemoryMeetingStore()),
+      transcriber: _ReadyTranscriber(TranscriptResult.unsupported()),
       clock: clock,
     );
 
@@ -50,6 +52,53 @@ void main() {
     );
   });
 
+  testWidgets('review shows on-device progress and Keep still works', (
+    tester,
+  ) async {
+    final gate = Completer<TranscriptResult>();
+    final memory = MeetingMemoryController(MemoryMeetingStore());
+    final controller = RecorderController(
+      recorder: _FakeAudioRecorder(),
+      paths: _FakePaths(),
+      memory: memory,
+      transcriber: _GateTranscriber(gate),
+      clock: _ManualClock(),
+    );
+
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recorderControllerProvider.overrideWith((ref) => controller),
+        ],
+        child: const MaterialApp(home: RecorderPage()),
+      ),
+    );
+
+    await tester.tap(find.text('Start recording'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pump();
+    expect(find.text('Transcribing on this device'), findsOneWidget);
+
+    await tester.tap(find.text('Keep on this device'));
+    await tester.pump();
+    expect(memory.state, isNotEmpty);
+
+    gate.complete(
+      TranscriptResult.lines(const [
+        TimedUtterance(startMs: 0, endMs: 500, text: 'Ship the proposal'),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(memory.state.single.transcript.single.text, 'Ship the proposal');
+    expect(memory.state.single.transcript.single.speakerLabel, 'Speaker');
+  });
+
   testWidgets('CreateConferencePage placeholder renders for new meeting', (
     tester,
   ) async {
@@ -67,6 +116,24 @@ void main() {
     expect(find.text('Join Meeting'), findsWidgets);
     expect(find.text('Joining coming soon'), findsOneWidget);
   });
+}
+
+class _ReadyTranscriber implements Transcriber {
+  _ReadyTranscriber(this.result);
+
+  final TranscriptResult result;
+
+  @override
+  Future<TranscriptResult> transcribe(String audioPath) async => result;
+}
+
+class _GateTranscriber implements Transcriber {
+  _GateTranscriber(this.gate);
+
+  final Completer<TranscriptResult> gate;
+
+  @override
+  Future<TranscriptResult> transcribe(String audioPath) => gate.future;
 }
 
 class _FakeAudioRecorder implements AudioRecorderService {

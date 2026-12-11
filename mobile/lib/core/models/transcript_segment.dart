@@ -51,7 +51,7 @@ class TranscriptSegment {
     'created_at': createdAt?.toIso8601String(),
   };
 
-  TranscriptSegment copyWith({String? speakerLabel}) {
+  TranscriptSegment copyWith({String? speakerLabel, String? text}) {
     return TranscriptSegment(
       id: id,
       meetingId: meetingId,
@@ -59,7 +59,7 @@ class TranscriptSegment {
       speakerLabel: speakerLabel ?? this.speakerLabel,
       startMs: startMs,
       endMs: endMs,
-      text: text,
+      text: text ?? this.text,
       createdAt: createdAt,
     );
   }

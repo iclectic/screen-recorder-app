@@ -67,7 +67,7 @@ Honest inventory, so the plan starts from the code.
 
 **What changed with the first two steps**
 
-A kept note is stored in SQLite on the phone, and deleting the row deletes the audio file. The recorder opens the file when the take starts. An interruption, a full disk, a revoked permission, or leaving the screen stops or pauses into a state the person can see, and the partial file can still be kept. Transcription is still the next step.
+A kept note is stored in SQLite on the phone, and deleting the row deletes the audio file. The recorder opens the file when the take starts. An interruption, a full disk, a revoked permission, or leaving the screen stops or pauses into a state the person can see, and the partial file can still be kept. After stop, transcription runs on the device. This build has no speech model, so the note says so and keeps the audio. The next step is the note shape filling itself.
 
 ---
 

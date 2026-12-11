@@ -10,6 +10,7 @@ import '../../../core/models/transcript_segment.dart';
 import '../../memory/application/meeting_memory.dart';
 import '../data/audio_recorder_service.dart';
 import '../data/record_audio_recorder_service.dart';
+import '../data/transcriber.dart';
 
 /// Where the recorder screen is. [consent] is the only phase that can start
 /// the microphone.
@@ -23,6 +24,9 @@ class RecorderState {
     this.audioPath,
     this.error,
     this.busy = false,
+    this.transcribing = false,
+    this.transcriptNotice,
+    this.draft = const [],
   });
 
   final RecorderPhase phase;
@@ -31,6 +35,9 @@ class RecorderState {
   final String? audioPath;
   final String? error;
   final bool busy;
+  final bool transcribing;
+  final String? transcriptNotice;
+  final List<TimedUtterance> draft;
 
   bool get isLive =>
       phase == RecorderPhase.recording || phase == RecorderPhase.paused;
@@ -51,6 +58,10 @@ class RecorderState {
     bool clearError = false,
     bool clearAudioPath = false,
     bool? busy,
+    bool? transcribing,
+    String? transcriptNotice,
+    bool clearTranscriptNotice = false,
+    List<TimedUtterance>? draft,
   }) {
     return RecorderState(
       phase: phase ?? this.phase,
@@ -59,6 +70,11 @@ class RecorderState {
       audioPath: clearAudioPath ? null : (audioPath ?? this.audioPath),
       error: clearError ? null : (error ?? this.error),
       busy: busy ?? this.busy,
+      transcribing: transcribing ?? this.transcribing,
+      transcriptNotice: clearTranscriptNotice
+          ? null
+          : (transcriptNotice ?? this.transcriptNotice),
+      draft: draft ?? this.draft,
     );
   }
 }
@@ -90,12 +106,14 @@ class RecorderController extends StateNotifier<RecorderState> {
     required AudioRecorderService recorder,
     required RecordingPathProvider paths,
     required MeetingMemoryController memory,
+    Transcriber? transcriber,
     ElapsedClock? clock,
     DateTime Function()? now,
     String Function()? idFactory,
   }) : _recorder = recorder,
        _paths = paths,
        _memory = memory,
+       _transcriber = transcriber ?? OnDeviceTranscriber(),
        _clock = clock ?? PeriodicElapsedClock(),
        _now = now ?? DateTime.now,
        _idFactory = idFactory,
@@ -108,7 +126,9 @@ class RecorderController extends StateNotifier<RecorderState> {
   final AudioRecorderService _recorder;
   final RecordingPathProvider _paths;
   final MeetingMemoryController _memory;
+  final Transcriber _transcriber;
   final ElapsedClock _clock;
+  _PendingTake? _pending;
   final DateTime Function() _now;
   final String Function()? _idFactory;
   late final StreamSubscription<RecordingIncident> _incidents;
@@ -187,11 +207,7 @@ class RecorderController extends StateNotifier<RecorderState> {
     try {
       final path = await _recorder.stop();
       _clock.stop();
-      state = state.copyWith(
-        phase: RecorderPhase.review,
-        audioPath: path ?? state.audioPath,
-        busy: false,
-      );
+      _enterReview(path ?? state.audioPath);
     } catch (_) {
       _clock.stop();
       state = state.copyWith(
@@ -206,6 +222,8 @@ class RecorderController extends StateNotifier<RecorderState> {
     if (state.phase != RecorderPhase.review) return;
     final path = state.audioPath;
     _clock.stop();
+    _pending?.discarded = true;
+    _pending = null;
     if (path != null) {
       await _paths.deleteIfPresent(path);
     }
@@ -224,14 +242,21 @@ class RecorderController extends StateNotifier<RecorderState> {
     required String transcriptText,
   }) async {
     if (state.phase != RecorderPhase.review || state.busy) return null;
+    final pending = _pending;
+    final typed = transcriptText.trim().isNotEmpty;
+    if (pending != null) pending.typed = typed;
     final capturedAt = _now();
     final id =
         _idFactory?.call() ?? 'local-${capturedAt.microsecondsSinceEpoch}';
+    if (pending != null) pending.keptId = id;
     final trimmedTitle = title.trim().isEmpty
         ? '${state.template.label} · ${_dateLabel(capturedAt)}'
         : title.trim();
     final decisions = _lines(decisionsText);
     final actionLines = _lines(actionsText);
+    final transcript = typed
+        ? _segments(id, transcriptText)
+        : _fromDraft(id, state.draft);
     final meeting = CapturedMeeting(
       id: id,
       title: trimmedTitle,
@@ -246,7 +271,8 @@ class RecorderController extends StateNotifier<RecorderState> {
         keyDecisions: decisions,
         topics: [state.template.label],
       ),
-      transcript: _segments(id, transcriptText),
+      transcript: transcript,
+      transcriptNotice: typed ? null : state.transcriptNotice,
       actions: [
         for (var i = 0; i < actionLines.length; i++)
           ActionItem(
@@ -259,7 +285,14 @@ class RecorderController extends StateNotifier<RecorderState> {
     state = state.copyWith(busy: true, clearError: true);
     try {
       await _memory.add(meeting);
+      if (pending != null &&
+          pending.result != null &&
+          !pending.applied &&
+          !pending.discarded) {
+        await _applyTranscript(pending);
+      }
     } catch (_) {
+      if (pending != null && pending.keptId == id) pending.keptId = null;
       state = state.copyWith(
         busy: false,
         error: 'The note was not kept. Try again.',
@@ -338,12 +371,65 @@ class RecorderController extends StateNotifier<RecorderState> {
       stopped = path;
     }
     _clock.stop();
+    _enterReview(stopped ?? path, error: explanation);
+  }
+
+  void _enterReview(String? path, {String? error}) {
+    final pending = path == null ? null : _PendingTake(path);
+    _pending = pending;
     state = state.copyWith(
       phase: RecorderPhase.review,
-      audioPath: stopped ?? path,
+      audioPath: path,
       busy: false,
-      error: explanation,
+      transcribing: path != null,
+      draft: const [],
+      clearTranscriptNotice: true,
+      error: error,
+      clearError: error == null,
     );
+    if (pending != null) {
+      unawaited(_transcribe(pending));
+    }
+  }
+
+  Future<void> _transcribe(_PendingTake pending) async {
+    final result = await _transcriber.transcribe(pending.path);
+    pending.result = result;
+    if (!mounted || pending.discarded) return;
+    if (identical(_pending, pending) && state.phase == RecorderPhase.review) {
+      state = state.copyWith(
+        transcribing: false,
+        draft: result.lines,
+        transcriptNotice: result.notice,
+        clearTranscriptNotice: result.notice == null,
+      );
+    }
+    if (pending.keptId != null && !pending.applied) {
+      await _applyTranscript(pending);
+    }
+  }
+
+  Future<void> _applyTranscript(_PendingTake pending) async {
+    final id = pending.keptId;
+    final result = pending.result;
+    if (id == null || result == null || pending.applied || pending.discarded) {
+      return;
+    }
+    if (pending.typed) {
+      pending.applied = true;
+      return;
+    }
+    if (_memory.byId(id) == null) return;
+    pending.applied = true;
+    if (result.lines.isNotEmpty) {
+      await _memory.updateTranscript(
+        id,
+        transcript: _fromDraft(id, result.lines),
+      );
+    }
+    if (result.notice != null) {
+      await _memory.updateTranscript(id, notice: result.notice);
+    }
   }
 
   void _onTick() {
@@ -368,12 +454,17 @@ final recordingPathProvider = Provider<RecordingPathProvider>((ref) {
   return AppRecordingPathProvider();
 });
 
+final transcriberProvider = Provider<Transcriber>((ref) {
+  return OnDeviceTranscriber();
+});
+
 final recorderControllerProvider =
     StateNotifierProvider<RecorderController, RecorderState>((ref) {
       return RecorderController(
         recorder: ref.watch(audioRecorderServiceProvider),
         paths: ref.watch(recordingPathProvider),
         memory: ref.watch(meetingMemoryProvider.notifier),
+        transcriber: ref.watch(transcriberProvider),
       );
     });
 
@@ -401,6 +492,34 @@ List<TranscriptSegment> _segments(String meetingId, String raw) {
     );
   }
   return segments;
+}
+
+List<TranscriptSegment> _fromDraft(
+  String meetingId,
+  List<TimedUtterance> lines,
+) {
+  return [
+    for (var i = 0; i < lines.length; i++)
+      TranscriptSegment(
+        id: '$meetingId-seg-$i',
+        meetingId: meetingId,
+        text: lines[i].text.trim(),
+        speakerLabel: 'Speaker',
+        startMs: lines[i].startMs,
+        endMs: lines[i].endMs,
+      ),
+  ];
+}
+
+class _PendingTake {
+  _PendingTake(this.path);
+
+  final String path;
+  String? keptId;
+  bool typed = false;
+  bool discarded = false;
+  bool applied = false;
+  TranscriptResult? result;
 }
 
 String _dateLabel(DateTime date) {

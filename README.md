@@ -54,7 +54,7 @@ The two clients do not yet share one meeting record. The phone is where the note
 | Brief of open actions and recent decisions | Yes, for notes kept in this session |
 | Ask across those notes, with a quote | Yes. It searches text. It does not call a model |
 | Notes still there after you force-quit | Yes. The note is in a local database, and the audio file stays with it |
-| Automatic transcript | Not yet |
+| Automatic transcript | On the device, after you stop. This build has no speech model, so the note says so and keeps the audio. When a model is present, the lines are labeled Speaker and you can edit them |
 | Calendar | Not yet |
 | A bot in the call | No, and that stays no |
 
@@ -222,4 +222,4 @@ The plan's release section is the list a build has to pass before it is called d
 
 ## Status
 
-Nimiteim records, holds a note for the session, briefs you from it, and answers from the lines you kept. Transcription, a note that survives a restart, calendar, and a shared record between phone and desktop are the next build. The order and the exit test for each step are in [plan.md](plan.md).
+Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. After you stop, it transcribes on the device. This build has no speech model yet, so that step says so and keeps the audio. The next build is a draft that fills the note shape you picked. The order and the exit test for each step are in [plan.md](plan.md).

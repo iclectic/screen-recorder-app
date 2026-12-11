@@ -8,6 +8,7 @@ import 'package:nimiteim/features/memory/application/meeting_memory.dart';
 import 'package:nimiteim/features/memory/data/meeting_store.dart';
 import 'package:nimiteim/features/recorder/application/recorder_controller.dart';
 import 'package:nimiteim/features/recorder/data/audio_recorder_service.dart';
+import 'package:nimiteim/features/recorder/data/transcriber.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -36,6 +37,19 @@ void main() {
       idFactory: () => 'local-1',
     );
   });
+
+  void useTranscriber(Transcriber transcriber) {
+    controller.dispose();
+    controller = RecorderController(
+      recorder: recorder,
+      paths: paths,
+      memory: memory,
+      clock: clock,
+      now: () => DateTime(2026, 4, 2, 9),
+      idFactory: () => 'local-1',
+      transcriber: transcriber,
+    );
+  }
 
   tearDown(() => controller.dispose());
 
@@ -238,6 +252,147 @@ void main() {
     await reopened.close();
     await dir.delete(recursive: true);
   });
+
+  test(
+    'a finished transcript is saved with the speaker label Speaker',
+    () async {
+      final transcriber = _ScriptedTranscriber(
+        TranscriptResult.lines(const [
+          TimedUtterance(startMs: 0, endMs: 1500, text: 'Ship the proposal'),
+        ]),
+      );
+      useTranscriber(transcriber);
+      await controller.start();
+      await controller.stop();
+      await pumpEventQueue();
+      expect(controller.state.transcribing, isFalse);
+      expect(controller.state.draft.single.text, 'Ship the proposal');
+
+      final kept = await controller.keep(
+        title: 'Ada pilot',
+        summary: '',
+        decisionsText: '',
+        actionsText: '',
+        transcriptText: '',
+      );
+      expect(kept!.transcript.single.speakerLabel, 'Speaker');
+      expect(kept.transcript.single.startMs, 0);
+      expect(kept.transcript.single.endMs, 1500);
+      expect(kept.audioPath, '/tmp/nimiteim-test.m4a');
+      expect(memory.state.single.transcript.single.text, 'Ship the proposal');
+    },
+  );
+
+  test(
+    'keep before transcription finishes still fills the saved row',
+    () async {
+      final gate = Completer<TranscriptResult>();
+      useTranscriber(_GateTranscriber(gate));
+      await controller.start();
+      await controller.stop();
+      expect(controller.state.transcribing, isTrue);
+
+      final kept = await controller.keep(
+        title: 'Partial',
+        summary: '',
+        decisionsText: '',
+        actionsText: '',
+        transcriptText: '',
+      );
+      expect(kept!.transcript, isEmpty);
+      expect(kept.audioPath, isNotNull);
+
+      gate.complete(
+        TranscriptResult.lines(const [
+          TimedUtterance(startMs: 200, endMs: 900, text: 'Send the scope'),
+        ]),
+      );
+      await pumpEventQueue();
+      expect(memory.state.single.transcript.single.text, 'Send the scope');
+      expect(memory.state.single.transcript.single.speakerLabel, 'Speaker');
+      expect(memory.state.single.audioPath, kept.audioPath);
+    },
+  );
+
+  test('a failed transcription still keeps the audio', () async {
+    useTranscriber(_ScriptedTranscriber(TranscriptResult.failed()));
+    await controller.start();
+    await controller.stop();
+    await pumpEventQueue();
+    expect(controller.state.transcriptNotice, contains('audio file was kept'));
+
+    final kept = await controller.keep(
+      title: 'Ada pilot',
+      summary: 'Notes',
+      decisionsText: '',
+      actionsText: '',
+      transcriptText: '',
+    );
+    expect(kept!.audioPath, isNotNull);
+    expect(kept.transcript, isEmpty);
+    expect(memory.state.single.transcriptNotice, contains('failed'));
+    expect(memory.state.single.audioPath, kept.audioPath);
+  });
+
+  test('silence keeps the audio and says no speech was heard', () async {
+    useTranscriber(_ScriptedTranscriber(TranscriptResult.silence()));
+    await controller.start();
+    await controller.stop();
+    await pumpEventQueue();
+
+    final kept = await controller.keep(
+      title: 'Quiet room',
+      summary: '',
+      decisionsText: '',
+      actionsText: '',
+      transcriptText: '',
+    );
+    expect(kept!.audioPath, isNotNull);
+    expect(kept.transcript, isEmpty);
+    expect(memory.state.single.transcriptNotice, contains('No speech'));
+  });
+
+  test('a typed transcript is not replaced by the engine', () async {
+    final gate = Completer<TranscriptResult>();
+    useTranscriber(_GateTranscriber(gate));
+    await controller.start();
+    await controller.stop();
+    await controller.keep(
+      title: 'Ada pilot',
+      summary: '',
+      decisionsText: '',
+      actionsText: '',
+      transcriptText: 'Ada: I wrote this',
+    );
+
+    gate.complete(
+      TranscriptResult.lines(const [
+        TimedUtterance(startMs: 0, endMs: 400, text: 'engine line'),
+      ]),
+    );
+    await pumpEventQueue();
+    expect(memory.state.single.transcript.single.text, 'I wrote this');
+    expect(memory.state.single.transcript.single.speakerLabel, 'Ada');
+    expect(memory.state.single.transcriptNotice, isNull);
+  });
+}
+
+class _ScriptedTranscriber implements Transcriber {
+  _ScriptedTranscriber(this.result);
+
+  final TranscriptResult result;
+
+  @override
+  Future<TranscriptResult> transcribe(String audioPath) async => result;
+}
+
+class _GateTranscriber implements Transcriber {
+  _GateTranscriber(this.gate);
+
+  final Completer<TranscriptResult> gate;
+
+  @override
+  Future<TranscriptResult> transcribe(String audioPath) => gate.future;
 }
 
 class _ThrowingStore implements MeetingStore {
