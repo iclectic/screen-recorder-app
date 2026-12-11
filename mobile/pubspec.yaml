@@ -31,8 +31,11 @@ dependencies:
   # Permissions (requested lazily, used in later milestones)
   permission_handler: ^11.3.1
 
-  # File paths (used in later milestones for recording storage)
+  # File paths for the recording and the local meeting database
   path_provider: ^2.1.5
+
+  # On-device meeting notes. The audio file stays beside this database.
+  sqflite: ^2.4.2
 
   # Sharing (used in later milestones for conference invites)
   share_plus: ^10.1.4
@@ -57,6 +60,9 @@ dev_dependencies:
 
   # Testing helpers
   mocktail: ^1.0.4
+
+  # SQLite for tests on the desktop toolchain. The phone uses sqflite.
+  sqflite_common_ffi: ^2.3.6
 
 flutter:
   uses-material-design: true

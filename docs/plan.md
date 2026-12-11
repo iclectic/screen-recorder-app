@@ -51,7 +51,7 @@ Honest inventory, so the plan starts from the code.
 - Auth against Supabase when configured. The app boots and explains itself when it is not.
 - Recorder: consent by tapping start, system microphone permission, pause, resume, stop, a visible Recording state, a timer.
 - Six note shapes, chosen before recording: general, standup, client call, interview, 1:1, decisions. Each one changes the hint on the review screen.
-- Keeping a note writes an audio file under app storage and a `CapturedMeeting` into an in-memory list.
+- Keeping a note writes an audio file under app storage and a `CapturedMeeting` into SQLite on the device.
 - Home builds a brief from open action items and recent decisions in that list.
 - Ask searches summary, decisions, actions, and transcript lines with stop-words removed, and returns the quote. No model call. No upload.
 - Meetings, notes, transcripts, and action items also exist as Supabase-shaped models. Cloud meeting detail still shows placeholders until processing exists.
@@ -65,9 +65,9 @@ Honest inventory, so the plan starts from the code.
 - Chunked upload prototype and keychain token storage.
 - It does not yet produce the phone's note, brief, or Ask result.
 
-**The gap that matters most**
+**What changed with the first two steps**
 
-Kill the phone app and the kept note is gone. The audio file can still be on disk, with nothing pointing at it. Until that is fixed, the brief and Ask are a demo of the interaction, not a memory.
+A kept note is stored in SQLite on the phone, and deleting the row deletes the audio file. The recorder opens the file when the take starts. An interruption, a full disk, a revoked permission, or leaving the screen stops or pauses into a state the person can see, and the partial file can still be kept. Transcription is still the next step.
 
 ---
 

@@ -53,7 +53,7 @@ The two clients do not yet share one meeting record. The phone is where the note
 | Audio file stays in app storage | Yes |
 | Brief of open actions and recent decisions | Yes, for notes kept in this session |
 | Ask across those notes, with a quote | Yes. It searches text. It does not call a model |
-| Notes still there after you force-quit | Not yet. The audio file remains; the kept note is in memory |
+| Notes still there after you force-quit | Yes. The note is in a local database, and the audio file stays with it |
 | Automatic transcript | Not yet |
 | Calendar | Not yet |
 | A bot in the call | No, and that stays no |
