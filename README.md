@@ -1,98 +1,224 @@
-# Nimiteim
+<p align="center">
+  <img src="docs/brand/wordmark.svg" alt="nimiteim" width="480" />
+</p>
 
-Nimiteim is a meeting recorder that stays out of the call.
+<p align="center">
+  <strong>The meeting stays yours.</strong><br />
+  Record it on a device you already hold. No bot joins the call.
+</p>
 
-It is the product name everywhere in this repository. The git repository is
-still `screen-recorder-app`.
+<p align="center">
+  <a href="docs/plan.md">Product plan</a>
+  &nbsp;·&nbsp;
+  <a href="mobile/README.md">Mobile</a>
+  &nbsp;·&nbsp;
+  <a href="docs/user-flows.md">Desktop flows</a>
+  &nbsp;·&nbsp;
+  <a href="docs/api.md">Desktop API</a>
+</p>
 
-Two clients share one idea: capture the conversation on a device you already
-have, with no guest bot in the meeting.
+Nimiteim is a meeting recorder for people who want the notes and refuse the guest in the room. You tap, a **Recording** indicator stays on screen, and the audio stays on that device. Before the next conversation, Home shows open actions and recent decisions from what you kept. Ask quotes the line it found.
 
-- **Nimiteim Desktop** (`src/`, `backend/`) records a window and its audio on
-  this computer, so a Zoom, Meet, or Teams call can be captured without anyone
-  else joining.
-- **Nimiteim Mobile** (`mobile/`) records an in-person conversation on the
-  phone microphone. You pick the note shape first. The audio file and the
-  notes stay on the device. Home shows open actions and recent decisions
-  before the next conversation, and Ask quotes the line they came from.
+The public shape of [MeetJamie](https://www.meetjamie.ai/) is the category: capture the meeting you are already in, then turn it into a brief, a note, and an answer you can check. Nimiteim is built toward that loop, with a harder default. Nothing is uploaded to draft a summary, and nothing is invented when the text is not there.
 
-Ask searches text you kept. It does not call a model, and it does not upload
-the recording. Automatic transcription and upload are still later milestones.
+The git repository is still named `screen-recorder-app`. The product name, in the app and in these docs, is Nimiteim.
 
-## Repository layout
+---
+
+## What you can do today
+
+<table>
+  <tr>
+    <td width="52"><img src="docs/brand/mark.svg" alt="" width="40" /></td>
+    <td>
+      <strong>On the phone.</strong> Pick a note shape, tap start, talk, stop, and keep the note on the device. Home briefs you from those notes. Ask searches them and quotes the matching line.
+    </td>
+  </tr>
+  <tr>
+    <td></td>
+    <td>
+      <strong>On the computer.</strong> The Electron app can capture a window and its audio, after consent, so a Zoom, Meet, or Teams call can be recorded without another participant joining.
+    </td>
+  </tr>
+</table>
+
+The two clients do not yet share one meeting record. The phone is where the note, the brief, and Ask live. The desktop app is the capture prototype. The [plan](docs/plan.md) is how they become one product.
+
+| | Today |
+| --- | --- |
+| Microphone starts only after you tap | Yes |
+| **Recording** is a word on screen, not only a colour | Yes |
+| Pause, resume, stop | Yes |
+| Note shapes: general, standup, client call, interview, 1:1, decisions | Yes |
+| Audio file stays in app storage | Yes |
+| Brief of open actions and recent decisions | Yes, for notes kept in this session |
+| Ask across those notes, with a quote | Yes. It searches text. It does not call a model |
+| Notes still there after you force-quit | Not yet. The audio file remains; the kept note is in memory |
+| Automatic transcript | Not yet |
+| Calendar | Not yet |
+| A bot in the call | No, and that stays no |
+
+---
+
+## How a conversation moves through Nimiteim
+
+```mermaid
+flowchart LR
+  shape["Pick a note shape"] --> consent["Tap start"]
+  consent --> live["Recording stays visible"]
+  live --> review["Review the note"]
+  review --> keep["Keep on this device"]
+  keep --> home["Brief on Home"]
+  home --> ask["Ask, with a quote"]
+```
+
+1. **Before you talk**, you choose the shape of the note. A standup asks what moved and what is blocked. A client call asks what you promised. The review screen matches that choice.
+2. **While you talk**, the microphone is live only because you tapped, and the screen says Recording.
+3. **When you stop**, you write the summary, the decisions, and the actions. You can keep them or discard the take.
+4. **Before the next one**, Home lists open actions and recent decisions from what you kept.
+5. **When you forget a line**, Ask searches the summary, the decisions, the actions, and any transcript text you stored with the note, and it shows the line.
+
+Ask is lexical search with stop-words removed. If nothing matches, it says so. It does not paraphrase, and it does not send the recording anywhere.
+
+---
+
+## The mark
+
+<p align="center">
+  <img src="docs/brand/mark.svg" alt="Nimiteim mark" width="96" />
+</p>
+
+Five mint bars, the lowercase name, and a mint dot, on a dark plate. That is the whole identity.
+
+| Token | Value | Where it shows |
+| --- | --- | --- |
+| Mark | `#2EE6C0` | Waveform and dot |
+| Plate | `#161C24` | The lockup behind the name |
+| Seed | `#14C4A8` | Material 3 light and dark themes |
+| Recording | `#DC2626` | The live indicator, always next to the word Recording |
+
+Source files: [`docs/brand/wordmark.svg`](docs/brand/wordmark.svg) and [`docs/brand/mark.svg`](docs/brand/mark.svg). The same geometry is drawn in the Flutter app by `NimiteimLogo` and `NimiteimWordmark`.
+
+---
+
+## Repository
 
 ```
 screen-recorder-app/
-├── src/            # Nimiteim Desktop (Electron + React)
-├── backend/        # Node/Express upload backend (prototype)
-├── docs/           # Existing desktop API & user-flow docs
-├── mobile/         # Nimiteim Mobile (Flutter) — see mobile/README.md
+├── docs/
+│   ├── brand/          # Wordmark and mark
+│   ├── plan.md         # Product and engineering plan
+│   ├── api.md          # Desktop API notes
+│   └── user-flows.md   # Desktop capture flows
+├── mobile/             # Nimiteim on iOS and Android (Flutter)
+├── src/                # Nimiteim Desktop (Electron + React)
+├── backend/            # Upload prototype for the desktop client
 └── README.md
 ```
 
-## Nimiteim Desktop (Electron)
+| Client | Stack | Role today |
+| --- | --- | --- |
+| Mobile | Flutter, Riverpod, go_router | Recorder, on-device notes, brief, Ask |
+| Desktop | Electron, React, TypeScript | Window and audio capture, with consent |
+| Backend | Node, Express | Chunked upload prototype for desktop recordings |
 
-Records the meeting on this computer. No bot joins the call. The window title
-is Nimiteim.
+Accounts on mobile use Supabase when you configure it. Service-role keys, LiveKit secrets, and model keys do not belong in either client.
 
-## Features
-- **User Consent & Permissions**: Prompts for user consent and audio permissions before recording.
-- **Chunked Uploads**: Uploads recordings in 5MB chunks with resumable and retry logic.
-- **Event Reminders**: Notifies users of upcoming events/meetings.
-- **Secure Token Storage**: Uses OS keychain (via `keytar`) to store tokens and sensitive data.
-- **Clear Recording Indicators**: Shows a blinking dot and status when recording is active.
-- **Robust Error Handling**: User-friendly error dialogs and guidance.
-- **Temporary Data Management**: Recordings are stored only in memory and purged after upload or cancellation.
+---
 
-## Setup
-1. **Install dependencies**:
-   ```sh
-   npm install
-   ```
-2. **Run the app**:
-   ```sh
-   npm start
-   ```
-3. **Build for production**:
-   ```sh
-   npm run build
-   ```
+## Run the phone app
 
-## Development
-- Electron main process: `src/main.ts`
-- Renderer (React): `src/renderer/components/`
-- Secure storage: `src/secureStore.ts`
-- Mock APIs: `src/renderer/api/`
-
-## Documentation
-- [API Reference](docs/api.md)
-- [User Flows](docs/user-flows.md)
-- [Nimiteim Mobile](mobile/README.md)
-
-## Nimiteim Mobile (Flutter)
-
-The Flutter client lives in `mobile/`. You can record on the phone, keep
-structured notes on the device, walk in with a brief from those notes, and
-ask what was said. Conferencing and automatic transcription are still ahead.
-
-Quick start:
+Requires Flutter on the stable channel and Dart 3.11 or newer (`mobile/pubspec.yaml`).
 
 ```sh
 cd mobile
 flutter pub get
-cp .env.example .env   # edit with your Supabase keys
+cp .env.example .env   # anon key only; the app boots without it
 flutter run
 ```
 
-See [mobile/README.md](mobile/README.md) for full setup, architecture, and
-roadmap.
+```sh
+cd mobile
+dart format lib test
+flutter analyze
+flutter test
+```
 
-## Security Notes
-- All API calls use HTTPS in production.
-- Tokens and sensitive data are never stored in plain text.
-- Service-role keys, LiveKit API secrets, and provider secrets are never placed
-  in the Flutter client — they belong server-side only.
+Microphone permission is declared on Android (`RECORD_AUDIO`) and iOS (`NSMicrophoneUsageDescription`). The system prompt appears when you start a recording, not at launch.
+
+Setup, the Supabase tables, and the security rules are in [mobile/README.md](mobile/README.md).
+
+## Run the desktop app
+
+```sh
+npm install
+npm start
+```
+
+`npm run build` produces the production bundle. The main process is `src/main.ts`. The React UI is `src/renderer/`. Tokens go through the OS keychain (`keytar`), not a text file.
 
 ---
 
-© 2026 Nimiteim
+## Principles
+
+These are the rules a change has to keep. The [plan](docs/plan.md) turns them into phases with exit criteria.
+
+1. **Nimiteim never joins the meeting.** Capture happens on a device the person is already using.
+2. **Recording is obvious.** A label, a timer, and a colour. Never colour alone.
+3. **The microphone waits for a tap.** Permission is requested at the start of a recording.
+4. **The audio's default home is the device.** Upload is a later, separate choice.
+5. **Ask shows its source.** A quote, or an honest miss. No invented paragraph.
+6. **Secrets stay on the server.** The anon key is the only Supabase key a client may hold.
+7. **A person can edit the note.** A draft, when one exists, is a suggestion sitting in fields the user owns.
+8. **One obvious next action** on each screen.
+
+---
+
+## The plan, in short
+
+The full document is [docs/plan.md](docs/plan.md). This is the order of work.
+
+| Phase | Outcome |
+| --- | --- |
+| 1. Memory that survives | A kept note is still there after the app is killed. The audio file and the note agree. |
+| 2. Capture you can trust | Interruptions, backgrounding, a full disk, and a revoked permission have a defined result. |
+| 3. Words on the device | A transcript is produced without a network call. The user can edit it. Failure keeps the audio and the typed note. |
+| 4. Notes worth sending | Each note shape fills the fields it promises. Anything that would leave the device waits for an explicit tap. |
+| 5. Ask and the brief, with sources | Answers cite a meeting and a time. The brief is built from notes that survived a restart, and it is quiet when there is nothing to say. |
+| 6. Desktop, same standard | A window capture becomes the same kind of note as a phone recording. Still no guest in the call. |
+| 7. The hour before | With calendar permission, Home names the next meeting. Without it, Home works as it does now. |
+| 8. The release bar | Accessibility, performance budgets, and logs that never contain audio or transcript text. |
+
+Conferencing, team sharing, and account sync come after this, and only as a choice. They are not the pipe the recorder depends on.
+
+---
+
+## Engineering bar
+
+A screen is finished when a new person can tell what it is for, what to tap, and what happens if it fails.
+
+- **State lives in controllers**, behind repositories. Widgets render. The recorder's phases are tested without a microphone.
+- **Every primary screen** has a loading state, an empty state, and an error that names the next action.
+- **Touch targets** stay at least 48 pixels. Type comes from the Material 3 theme, not one-off sizes scattered through pages.
+- **Recording UI** keeps the word Recording next to the red accent `#DC2626`.
+- **Tests** cover the note shapes, the brief, Ask (including no match), the recorder state machine, and the auth and meeting screens. `flutter test` from `mobile/` is the check.
+- **Logs** may contain durations, error codes, and state names. They do not contain audio, transcripts, or note text.
+- **Dependencies** that can see the microphone, the file system, or the network sit behind an interface with a fake in tests.
+
+The plan's release section is the list a build has to pass before it is called done.
+
+---
+
+## Security
+
+- Production API calls use HTTPS.
+- Tokens sit in the platform keychain (`flutter_secure_storage` on mobile, `keytar` on desktop).
+- Do not put a service-role key, a LiveKit secret, or a model key in either client.
+- Do not log passwords, access tokens, audio, or transcript text.
+- Recording is disclosed on screen. There is no silent-capture feature to add.
+
+---
+
+## Status
+
+Nimiteim records, holds a note for the session, briefs you from it, and answers from the lines you kept. Transcription, a note that survives a restart, calendar, and a shared record between phone and desktop are the next build. The order and the exit criteria are in [the plan](docs/plan.md).

@@ -1,17 +1,14 @@
 # Nimiteim Mobile
 
-Nimiteim is an AI-powered meeting recorder, audio conferencing, transcription,
-and meeting intelligence application. This package contains the **Nimiteim
-mobile client**, built with Flutter for iOS and Android.
+The iOS and Android client. The product story, the mark, and the build plan
+live in the [root README](../README.md) and the [plan](../docs/plan.md).
 
-Nimiteim mobile will eventually share the same backend, account system,
-meetings, recordings, transcripts, AI-generated notes, and action items as the
-Nimiteim desktop client (the existing Electron app in this repository).
-
-> **Status:** On-device recorder. The app boots, authenticates, and records
-> with the microphone after you tap start. Notes, the pre-meeting brief, and
-> Ask stay on the device. Upload, automatic transcription, and conferencing
-> are still ahead.
+> **Status:** On-device recorder. The app boots, authenticates when Supabase
+> is configured, and records with the microphone after you tap start. You pick
+> a note shape, keep the note on the device, and Home briefs you from it. Ask
+> quotes a line from text you kept. The kept note is in memory for the
+> session; the audio file stays on disk. Upload, automatic transcription, and
+> conferencing are still ahead.
 
 ---
 
@@ -49,10 +46,8 @@ calls, etc.) — mobile platforms restrict this and it is out of scope.
 
 ## Flutter / Dart version
 
-- Flutter 3.41.1 (channel stable)
-- Dart 3.11.0
-
-Run `flutter --version` to confirm your toolchain matches.
+Dart 3.11 or newer, as set in `pubspec.yaml`. Use a current Flutter stable.
+Run `flutter --version` to confirm the toolchain.
 
 ---
 
@@ -68,6 +63,7 @@ mobile/lib/
 ├── core/
 │   ├── api/            # API exceptions
 │   ├── config/         # Environment configuration
+│   ├── intelligence/   # Note shapes, brief, Ask, captured meeting
 │   ├── models/         # Domain models (Meeting, Recording, ...)
 │   ├── services/       # Riverpod providers (Supabase client, auth, ...)
 │   └── storage/        # Secure storage wrapper
@@ -75,11 +71,9 @@ mobile/lib/
 │   ├── auth/           # data / application / presentation
 │   ├── home/           # presentation
 │   ├── meetings/       # data / application / presentation
-│   ├── recorder/       # on-device microphone recorder
-│   ├── conference/     # presentation (placeholder for M5)
-│   ├── transcript/     # (reserved)
-│   ├── notes/          # (reserved)
-│   ├── assistant/      # (reserved)
+│   ├── memory/         # Notes kept on this device (session list today)
+│   ├── recorder/       # Microphone recorder
+│   ├── conference/     # presentation (placeholder)
 │   └── settings/       # presentation
 └── shared/
     ├── widgets/        # Reusable widgets (logo, loading/empty/error views)
@@ -92,11 +86,14 @@ A normal feature follows:
 Page → Riverpod Controller/Notifier → Repository → Supabase / REST / Native Service
 ```
 
-Example (recorder, future milestone):
+Example (recorder):
 
 ```
-RecorderPage → RecorderController → RecorderRepository → AudioRecorderService → native recorder
+RecorderPage → RecorderController → AudioRecorderService → native recorder
 ```
+
+Keeping a note adds a `CapturedMeeting` to `MeetingMemoryController`. That
+list is in memory. The audio file is already on disk.
 
 ---
 
@@ -109,12 +106,12 @@ RecorderPage → RecorderController → RecorderRepository → AudioRecorderServ
 | `supabase_flutter` | Auth, Postgres, storage, realtime |
 | `flutter_secure_storage` | Locally persisted sensitive values (no passwords) |
 | `flutter_dotenv` | Environment configuration |
-| `permission_handler` | Lazy permission requests (used in later milestones) |
-| `path_provider` | App-controlled file paths (used in later milestones) |
-| `share_plus` | Native share sheet for invites (used in later milestones) |
-| `audio_session` | Audio session/interruption handling (later milestones) |
-| `record` | Microphone recording behind a service (later milestones) |
-| `livekit_client` | Audio conferencing (later milestones) |
+| `permission_handler` | Microphone permission, requested when recording starts |
+| `path_provider` | App-controlled directory for the audio file |
+| `share_plus` | Native share sheet for invites (not wired yet) |
+| `audio_session` | Audio session handling (interruptions are still ahead) |
+| `record` | Microphone recording behind `AudioRecorderService` |
+| `livekit_client` | Audio conferencing (not wired yet) |
 | `intl` | Date/time formatting |
 | `mocktail` | Test doubles |
 
@@ -186,8 +183,8 @@ surfaces a clear configuration notice on the login and settings screens.
 - Application ID: `com.nimiteim.app` (`android/app/build.gradle.kts`)
 - MainActivity package: `com.nimiteim.app`
 
-Microphone permission will be added in Milestone 2 (requested lazily, only when
-recording begins). No unrelated permissions are requested.
+`RECORD_AUDIO` is declared. The system asks for it when a recording starts,
+not at launch. No unrelated permissions are requested.
 
 To change the application ID before release, update `namespace` and
 `applicationId` in `android/app/build.gradle.kts` and move
@@ -206,8 +203,8 @@ flutter run -d <android-device-id>
 - Display name: `Nimiteim` (`ios/Runner/Info.plist` → `CFBundleDisplayName`)
 - Bundle identifier: `com.nimiteim.app` (`ios/Runner.xcodeproj/project.pbxproj`)
 
-A microphone usage description (`NSMicrophoneUsageUsageDescription`) will be
-added in Milestone 2. Open `ios/Runner.xcworkspace` in Xcode to set the signing
+`NSMicrophoneUsageDescription` is set. The system asks when a recording
+starts. Open `ios/Runner.xcworkspace` in Xcode to set the signing
 team and any required capabilities.
 
 To change the bundle identifier before release, update
@@ -271,7 +268,9 @@ dependencies are mocked/faked — no real Supabase credentials are required.
       active speaker, leave/end.
 - [ ] **Milestone 6 — Conference Recording + Invites:** invite links, share
       sheet, deep links, server-side recording.
-- [ ] **Milestone 7 — Meeting Q&A:** ask-a-meeting with transcript references.
+- [ ] **Milestone 7 — Meeting Q&A:** Ask already quotes kept text on device.
+      Still ahead: timestamps, a store that survives restart, and any answer
+      that is more than the quote.
 - [ ] **Milestone 8 — Polish:** push notifications, offline, accessibility,
       loading states, release config.
 
@@ -282,10 +281,9 @@ dependencies are mocked/faked — no real Supabase credentials are required.
 - Conferencing is still a route placeholder.
 - Automatic transcription is not connected. Ask searches summary, decisions,
   actions, and transcript lines you kept with the recording.
-- Notes kept from the phone recorder live in the app session. Cloud meeting
-  history is still the Supabase list, and those records show placeholder
-  notes until processing is connected.
-- No push notifications yet.
+- Notes kept from the phone recorder live in the app session. The audio file
+  remains on disk. Cloud meeting history is still the Supabase list, and
+  those records show placeholder notes until processing is connected.
 - No push notifications yet.
 - No realtime meeting status updates yet (refresh via pull-to-refresh).
 - Supabase SQL migrations/RLS policies are documented but not shipped as files.
@@ -310,17 +308,20 @@ server-side; the LiveKit API secret never enters the Flutter app.
 
 ---
 
-## Recording architecture (planned)
+## Recording architecture
 
 ```
-RecorderPage → RecorderController → RecorderRepository → AudioRecorderService → native recorder
+RecorderPage → RecorderController → AudioRecorderService → native recorder
 ```
 
-- Recordings are stored in an app-controlled directory until upload succeeds.
-- Upload uses a replaceable `RecordingUploadRepository` (signed URL → object
-  storage → backend confirmation).
-- Failed uploads preserve the local file and offer retry.
-- Processing runs server-side; the app polls/refreshes status.
+The path above is what the phone uses now. Upload is not wired to it.
+
+- Recordings are stored in an app-controlled directory. A kept note points at
+  that file for the session. Upload, when it exists, stays a separate choice.
+- Planned upload: a replaceable repository, a signed URL, object storage,
+  then a backend confirmation. A failed upload keeps the local file and
+  offers retry. Processing, when it is server-side, is something the app
+  polls. None of that runs on the keep path today.
 
 ---
 
@@ -343,11 +344,11 @@ RecorderPage → RecorderController → RecorderRepository → AudioRecorderServ
 
 ## Roadmap
 
-See [Current milestones](#current-milestones). The long-term vision unifies
-mobile and desktop clients against a shared backend so every recording source
-(in-person, voice memo, conference, desktop capture) flows through one
-pipeline: recording → transcript → summary → key decisions → action items →
-search → Q&A.
+The order of work, and the exit criteria for each phase, are in the
+[plan](../docs/plan.md). The milestones above are the earlier breakdown.
+Where they disagree with the plan, the plan wins: local memory that survives
+a restart comes before upload, and a transcript is on-device before any
+model call.
 
 ---
 
