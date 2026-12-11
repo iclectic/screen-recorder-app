@@ -59,7 +59,7 @@ Those land in steps 13 to 17, after the Jamie loop is real. Doing them earlier w
 | Desktop capture | `src/renderer/` and `src/main.ts` |
 | Tests for the loop | `mobile/test/core/intelligence_test.dart`, `mobile/test/features/recorder/` |
 
-The kept note is a `CapturedMeeting`: id, title, template, time, duration, audio path, notes, transcript segments, actions. Today that object lives in memory. The audio file is already on disk. That split is why step 1 is first.
+The kept note is a `CapturedMeeting`: id, title, template, time, duration, audio path, notes, transcript segments, actions. The controller writes it to SQLite. The audio file is already on disk.
 
 ---
 
@@ -76,7 +76,9 @@ The kept note is a `CapturedMeeting`: id, title, template, time, duration, audio
 
 ## Step 1 — The note is still there tomorrow
 
-Jamie’s meeting list is still there after you quit. Ours is not. Until this step, the brief and Ask are a demo.
+- [x] Done in the app. A kept note is written to SQLite after the audio file is closed. Reopening that file restores the title, the shape, the decisions, the actions, and the audio path. Ask and the brief match. Deleting the row deletes the audio file. A failed save stays on the review screen.
+
+Jamie’s meeting list is still there after you quit. A kept Nimiteim note now is too.
 
 **Build**
 
@@ -97,6 +99,8 @@ Jamie’s meeting list is still there after you quit. Ours is not. Until this st
 ---
 
 ## Step 2 — A recording that can be interrupted
+
+- [x] Done in the app. The file is opened when recording starts. Another app taking the mic pauses the take. A mic that cannot resume, a revoked permission, a full disk, or leaving the screen without a system indicator stops into review and keeps the partial file. The timer moves only while the recorder is writing. Leaving the screen does not keep recording, because there is no foreground notification yet.
 
 **Build**
 
@@ -359,4 +363,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 1 — The note is still there tomorrow.**
+The next step is **Step 3 — A transcript, on the device.**

@@ -6,9 +6,9 @@ live in the [root README](../README.md) and the [plan](../plan.md).
 > **Status:** On-device recorder. The app boots, authenticates when Supabase
 > is configured, and records with the microphone after you tap start. You pick
 > a note shape, keep the note on the device, and Home briefs you from it. Ask
-> quotes a line from text you kept. The kept note is in memory for the
-> session; the audio file stays on disk. Upload, automatic transcription, and
-> conferencing are still ahead.
+> quotes a line from text you kept. The kept note is in a local SQLite
+> database, and the audio file stays on disk. Upload, automatic transcription,
+> and conferencing are still ahead.
 
 ---
 
@@ -71,7 +71,7 @@ mobile/lib/
 │   ├── auth/           # data / application / presentation
 │   ├── home/           # presentation
 │   ├── meetings/       # data / application / presentation
-│   ├── memory/         # Notes kept on this device (session list today)
+│   ├── memory/         # Notes kept on this device (SQLite)
 │   ├── recorder/       # Microphone recorder
 │   ├── conference/     # presentation (placeholder)
 │   └── settings/       # presentation
@@ -92,8 +92,8 @@ Example (recorder):
 RecorderPage → RecorderController → AudioRecorderService → native recorder
 ```
 
-Keeping a note adds a `CapturedMeeting` to `MeetingMemoryController`. That
-list is in memory. The audio file is already on disk.
+Keeping a note adds a `CapturedMeeting` to `MeetingMemoryController`, which
+writes it to the on-device SQLite database. The audio file is already on disk.
 
 ---
 

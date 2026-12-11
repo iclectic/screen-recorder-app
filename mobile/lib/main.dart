@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/app_config.dart';
+import 'features/memory/application/meeting_memory.dart';
+import 'features/memory/data/meeting_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,5 +39,27 @@ Future<void> main() async {
         : 'placeholder-anon-key',
   );
 
-  runApp(const ProviderScope(child: NimiteimApp()));
+  final store = await _openMeetingStore();
+  final kept = await store.load();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        meetingStoreProvider.overrideWithValue(store),
+        meetingSeedProvider.overrideWithValue(kept),
+      ],
+      child: const NimiteimApp(),
+    ),
+  );
+}
+
+Future<MeetingStore> _openMeetingStore() async {
+  try {
+    final documents = await getApplicationDocumentsDirectory();
+    final folder = Directory('${documents.path}/nimiteim');
+    await folder.create(recursive: true);
+    return SqliteMeetingStore('${folder.path}/meetings.db');
+  } catch (_) {
+    return MemoryMeetingStore();
+  }
 }

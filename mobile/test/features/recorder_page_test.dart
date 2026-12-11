@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nimiteim/features/conference/presentation/create_conference_page.dart';
+import 'dart:async';
+
 import 'package:nimiteim/features/memory/application/meeting_memory.dart';
+import 'package:nimiteim/features/memory/data/meeting_store.dart';
 import 'package:nimiteim/features/recorder/application/recorder_controller.dart';
 import 'package:nimiteim/features/recorder/data/audio_recorder_service.dart';
 import 'package:nimiteim/features/recorder/presentation/recorder_page.dart';
@@ -13,7 +16,7 @@ void main() {
     final controller = RecorderController(
       recorder: _FakeAudioRecorder(),
       paths: _FakePaths(),
-      memory: MeetingMemoryController(),
+      memory: MeetingMemoryController(MemoryMeetingStore()),
       clock: clock,
     );
 
@@ -68,6 +71,7 @@ void main() {
 
 class _FakeAudioRecorder implements AudioRecorderService {
   String? path;
+  bool capturing = false;
 
   @override
   Future<bool> hasPermission() async => true;
@@ -75,16 +79,36 @@ class _FakeAudioRecorder implements AudioRecorderService {
   @override
   Future<void> start(String path) async {
     this.path = path;
+    capturing = true;
   }
 
   @override
-  Future<void> pause() async {}
+  Future<void> pause() async {
+    capturing = false;
+  }
 
   @override
-  Future<void> resume() async {}
+  Future<void> resume() async {
+    capturing = true;
+  }
 
   @override
-  Future<String?> stop() async => path;
+  Future<String?> stop() async {
+    capturing = false;
+    return path;
+  }
+
+  @override
+  bool get isCapturing => capturing;
+
+  @override
+  bool get canResumeAfterInterruption => true;
+
+  @override
+  bool get keepsIndicatorWhenBackgrounded => false;
+
+  @override
+  Stream<RecordingIncident> get incidents => const Stream.empty();
 }
 
 class _FakePaths implements RecordingPathProvider {

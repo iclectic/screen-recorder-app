@@ -99,7 +99,11 @@ class RecorderController extends StateNotifier<RecorderState> {
        _clock = clock ?? PeriodicElapsedClock(),
        _now = now ?? DateTime.now,
        _idFactory = idFactory,
-       super(const RecorderState());
+       super(const RecorderState()) {
+    _incidents = _recorder.incidents.listen((incident) {
+      unawaited(_onIncident(incident));
+    });
+  }
 
   final AudioRecorderService _recorder;
   final RecordingPathProvider _paths;
@@ -107,6 +111,7 @@ class RecorderController extends StateNotifier<RecorderState> {
   final ElapsedClock _clock;
   final DateTime Function() _now;
   final String Function()? _idFactory;
+  late final StreamSubscription<RecordingIncident> _incidents;
 
   void setTemplate(NoteTemplate template) {
     if (state.phase != RecorderPhase.consent) return;
@@ -207,15 +212,18 @@ class RecorderController extends StateNotifier<RecorderState> {
     state = RecorderState(template: state.template);
   }
 
-  /// Saves notes on this device. Returns null unless the take is in review.
-  CapturedMeeting? keep({
+  /// Saves notes on this device after the audio file is already closed.
+  ///
+  /// Returns null when the take is not in review, or when the store rejects
+  /// the row. A rejected row stays on the review screen.
+  Future<CapturedMeeting?> keep({
     required String title,
     required String summary,
     required String decisionsText,
     required String actionsText,
     required String transcriptText,
-  }) {
-    if (state.phase != RecorderPhase.review) return null;
+  }) async {
+    if (state.phase != RecorderPhase.review || state.busy) return null;
     final capturedAt = _now();
     final id =
         _idFactory?.call() ?? 'local-${capturedAt.microsecondsSinceEpoch}';
@@ -248,18 +256,105 @@ class RecorderController extends StateNotifier<RecorderState> {
           ),
       ],
     );
-    _memory.add(meeting);
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _memory.add(meeting);
+    } catch (_) {
+      state = state.copyWith(
+        busy: false,
+        error: 'The note was not kept. Try again.',
+      );
+      return null;
+    }
     state = RecorderState(template: state.template);
     return meeting;
   }
 
+  /// Another app took the microphone. Pause when resume is possible.
+  /// Otherwise stop into review and keep the partial file.
+  Future<void> onMicInterrupted() async {
+    if (state.phase != RecorderPhase.recording || state.busy) return;
+    if (_recorder.canResumeAfterInterruption) {
+      await pause();
+      if (state.phase == RecorderPhase.paused) {
+        state = state.copyWith(
+          error: 'Paused because another app took the microphone.',
+        );
+      } else {
+        await _stopIntoReview(
+          'Recording stopped because the microphone is no longer available. '
+          'The audio so far was kept.',
+        );
+      }
+      return;
+    }
+    await _stopIntoReview(
+      'Recording stopped because the microphone is no longer available. '
+      'The audio so far was kept.',
+    );
+  }
+
+  /// Permission was removed. Stop, keep the partial file, and explain it.
+  Future<void> onPermissionRevoked() {
+    return _stopIntoReview(
+      'Microphone permission was turned off. The audio so far was kept.',
+    );
+  }
+
+  /// The file can no longer grow. Stop, keep the partial file, and explain it.
+  Future<void> onDiskFull() {
+    return _stopIntoReview(
+      'The device is out of space. The audio so far was kept.',
+    );
+  }
+
+  /// The app left the screen. Keep going only when a system indicator is
+  /// still visible. Otherwise stop and say so. Never record invisibly.
+  Future<void> onBackgrounded() async {
+    if (!state.isLive || state.busy) return;
+    if (_recorder.keepsIndicatorWhenBackgrounded) return;
+    await _stopIntoReview(
+      'Recording stopped because Nimiteim left the screen. '
+      'The audio so far was kept.',
+    );
+  }
+
+  Future<void> _onIncident(RecordingIncident incident) {
+    return switch (incident) {
+      RecordingIncident.micInterrupted => onMicInterrupted(),
+      RecordingIncident.permissionRevoked => onPermissionRevoked(),
+      RecordingIncident.diskFull => onDiskFull(),
+    };
+  }
+
+  Future<void> _stopIntoReview(String explanation) async {
+    if (!state.isLive) return;
+    final path = state.audioPath;
+    state = state.copyWith(busy: true, clearError: true);
+    String? stopped;
+    try {
+      stopped = await _recorder.stop();
+    } catch (_) {
+      stopped = path;
+    }
+    _clock.stop();
+    state = state.copyWith(
+      phase: RecorderPhase.review,
+      audioPath: stopped ?? path,
+      busy: false,
+      error: explanation,
+    );
+  }
+
   void _onTick() {
     if (state.phase != RecorderPhase.recording) return;
+    if (!_recorder.isCapturing) return;
     state = state.copyWith(elapsed: state.elapsed + const Duration(seconds: 1));
   }
 
   @override
   void dispose() {
+    _incidents.cancel();
     _clock.stop();
     super.dispose();
   }

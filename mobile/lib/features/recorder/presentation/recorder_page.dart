@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +19,8 @@ class RecorderPage extends ConsumerStatefulWidget {
   ConsumerState<RecorderPage> createState() => _RecorderPageState();
 }
 
-class _RecorderPageState extends ConsumerState<RecorderPage> {
+class _RecorderPageState extends ConsumerState<RecorderPage>
+    with WidgetsBindingObserver {
   final _title = TextEditingController();
   final _summary = TextEditingController();
   final _decisions = TextEditingController();
@@ -25,13 +28,28 @@ class _RecorderPageState extends ConsumerState<RecorderPage> {
   final _transcript = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _title.dispose();
     _summary.dispose();
     _decisions.dispose();
     _actions.dispose();
     _transcript.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      ref.read(recorderControllerProvider.notifier).onBackgrounded();
+    }
   }
 
   void _clearNotes() {
@@ -52,9 +70,13 @@ class _RecorderPageState extends ConsumerState<RecorderPage> {
         title: Text(_titleFor(state.phase)),
         actions: [
           if (state.isLive)
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: Center(child: _RecordingBadge()),
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: _RecordingBadge(
+                  paused: state.phase == RecorderPhase.paused,
+                ),
+              ),
             ),
         ],
       ),
@@ -77,16 +99,16 @@ class _RecorderPageState extends ConsumerState<RecorderPage> {
           decisions: _decisions,
           actions: _actions,
           transcript: _transcript,
-          onKeep: () {
-            final meeting = controller.keep(
+          onKeep: () async {
+            final meeting = await controller.keep(
               title: _title.text,
               summary: _summary.text,
               decisionsText: _decisions.text,
               actionsText: _actions.text,
               transcriptText: _transcript.text,
             );
-            _clearNotes();
             if (meeting == null || !context.mounted) return;
+            _clearNotes();
             final router = GoRouter.maybeOf(context);
             if (router != null) {
               router.go(NimiteimRoutes.meetingDetailFor(meeting.id));
@@ -110,20 +132,23 @@ class _RecorderPageState extends ConsumerState<RecorderPage> {
 }
 
 class _RecordingBadge extends StatelessWidget {
-  const _RecordingBadge();
+  const _RecordingBadge({this.paused = false});
+
+  final bool paused;
 
   @override
   Widget build(BuildContext context) {
+    final label = paused ? 'Paused' : 'Recording';
     return Semantics(
-      label: 'Recording in progress',
+      label: paused ? 'Recording paused' : 'Recording in progress',
       liveRegion: true,
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _RecordingDot(),
-          SizedBox(width: 8),
+          const _RecordingDot(),
+          const SizedBox(width: 8),
           Text(
-            'Recording',
+            label,
             style: TextStyle(
               color: NimiteimTheme.recording,
               fontWeight: FontWeight.w700,
@@ -177,8 +202,9 @@ class _ConsentBody extends StatelessWidget {
         const SizedBox(height: 24),
         Text(
           'Note shape',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -196,8 +222,9 @@ class _ConsentBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           state.template.blurb,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         if (state.error != null) ...[
           const SizedBox(height: 16),
@@ -235,7 +262,7 @@ class _LiveBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _RecordingBadge(),
+          _RecordingBadge(paused: paused),
           const SizedBox(height: 28),
           Text(
             state.formattedElapsed,
@@ -300,7 +327,7 @@ class _ReviewBody extends StatelessWidget {
   final TextEditingController decisions;
   final TextEditingController actions;
   final TextEditingController transcript;
-  final VoidCallback onKeep;
+  final Future<void> Function() onKeep;
   final VoidCallback onDiscard;
 
   @override
@@ -367,9 +394,16 @@ class _ReviewBody extends StatelessWidget {
             alignLabelWithHint: true,
           ),
         ),
+        if (state.error != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            state.error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: onKeep,
+          onPressed: state.busy ? null : () => unawaited(onKeep()),
           child: const Text('Keep on this device'),
         ),
         const SizedBox(height: 8),
