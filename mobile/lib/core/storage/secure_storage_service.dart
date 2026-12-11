@@ -11,8 +11,8 @@ class SecureStorageService {
 
   final FlutterSecureStorage _storage;
 
-  static const _keySessionHint = 'nutrivoya.session.hint';
-  static const _keyThemeMode = 'nutrivoya.theme.mode';
+  static const _keySessionHint = 'nimiteim.session.hint';
+  static const _keyThemeMode = 'nimiteim.theme.mode';
 
   Future<void> writeSessionHint(String value) =>
       _storage.write(key: _keySessionHint, value: value);

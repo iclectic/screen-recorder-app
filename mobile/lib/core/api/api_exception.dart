@@ -2,7 +2,7 @@
 // Super-parameters are not used here because each subclass sets a distinct
 // `kind` via the super initializer, which cannot be combined with a
 // super-parameter for `message`.
-/// Base type for all Nutrivoya API errors.
+/// Base type for all Nimiteim API errors.
 ///
 /// Keeps raw stack traces and provider-specific error shapes out of the UI.
 /// Widgets receive a human-friendly [message] and a coarse [kind] they can

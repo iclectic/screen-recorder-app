@@ -1,26 +1,380 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../shared/widgets/widgets.dart';
+import '../../../app/routes.dart';
+import '../../../app/theme.dart';
+import '../../../core/intelligence/note_template.dart';
+import '../application/recorder_controller.dart';
 
-/// Placeholder for the in-person recorder.
-///
-/// The full recorder (permission handling, audio session, timer, pause/resume,
-/// upload, processing) is implemented in Milestone 2. This shell keeps the
-/// route reachable from Home so navigation is wired up end-to-end.
-class RecorderPage extends StatelessWidget {
+/// In-person recorder. The microphone starts only after an explicit tap, a
+/// Recording indicator stays on screen while it is live, and the file stays
+/// on the device.
+class RecorderPage extends ConsumerStatefulWidget {
   const RecorderPage({super.key});
 
   @override
+  ConsumerState<RecorderPage> createState() => _RecorderPageState();
+}
+
+class _RecorderPageState extends ConsumerState<RecorderPage> {
+  final _title = TextEditingController();
+  final _summary = TextEditingController();
+  final _decisions = TextEditingController();
+  final _actions = TextEditingController();
+  final _transcript = TextEditingController();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _summary.dispose();
+    _decisions.dispose();
+    _actions.dispose();
+    _transcript.dispose();
+    super.dispose();
+  }
+
+  void _clearNotes() {
+    _title.clear();
+    _summary.clear();
+    _decisions.clear();
+    _actions.clear();
+    _transcript.clear();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = ref.watch(recorderControllerProvider);
+    final controller = ref.read(recorderControllerProvider.notifier);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Record Conversation')),
-      body: EmptyStateView(
-        icon: Icons.mic_none,
-        title: 'Recorder coming soon',
-        message:
-            'In-person recording with consent guidance, pause/resume, and safe '
-            'local storage will arrive in the next milestone.',
+      appBar: AppBar(
+        title: Text(_titleFor(state.phase)),
+        actions: [
+          if (state.isLive)
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: Center(child: _RecordingBadge()),
+            ),
+        ],
       ),
+      body: switch (state.phase) {
+        RecorderPhase.consent => _ConsentBody(
+          state: state,
+          onTemplate: controller.setTemplate,
+          onStart: controller.start,
+        ),
+        RecorderPhase.recording || RecorderPhase.paused => _LiveBody(
+          state: state,
+          onPause: controller.pause,
+          onResume: controller.resume,
+          onStop: controller.stop,
+        ),
+        RecorderPhase.review => _ReviewBody(
+          state: state,
+          title: _title,
+          summary: _summary,
+          decisions: _decisions,
+          actions: _actions,
+          transcript: _transcript,
+          onKeep: () {
+            final meeting = controller.keep(
+              title: _title.text,
+              summary: _summary.text,
+              decisionsText: _decisions.text,
+              actionsText: _actions.text,
+              transcriptText: _transcript.text,
+            );
+            _clearNotes();
+            if (meeting == null || !context.mounted) return;
+            final router = GoRouter.maybeOf(context);
+            if (router != null) {
+              router.go(NimiteimRoutes.meetingDetailFor(meeting.id));
+            }
+          },
+          onDiscard: () async {
+            await controller.discard();
+            _clearNotes();
+          },
+        ),
+      },
+    );
+  }
+
+  String _titleFor(RecorderPhase phase) => switch (phase) {
+    RecorderPhase.consent => 'Record conversation',
+    RecorderPhase.recording => 'Recording',
+    RecorderPhase.paused => 'Paused',
+    RecorderPhase.review => 'Keep this conversation',
+  };
+}
+
+class _RecordingBadge extends StatelessWidget {
+  const _RecordingBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Recording in progress',
+      liveRegion: true,
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _RecordingDot(),
+          SizedBox(width: 8),
+          Text(
+            'Recording',
+            style: TextStyle(
+              color: NimiteimTheme.recording,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecordingDot extends StatelessWidget {
+  const _RecordingDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 12,
+      height: 12,
+      decoration: const BoxDecoration(
+        color: NimiteimTheme.recording,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+class _ConsentBody extends StatelessWidget {
+  const _ConsentBody({
+    required this.state,
+    required this.onTemplate,
+    required this.onStart,
+  });
+
+  final RecorderState state;
+  final ValueChanged<NoteTemplate> onTemplate;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      children: [
+        Text(
+          'Nimiteim uses the microphone only after you start, and only while '
+          'this screen shows Recording. The audio file stays on this device. '
+          'Nothing is uploaded, and no bot joins a call.',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Note shape',
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final template in NoteTemplate.values)
+              ChoiceChip(
+                label: Text(template.label),
+                selected: state.template == template,
+                onSelected: state.busy ? null : (_) => onTemplate(template),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          state.template.blurb,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        if (state.error != null) ...[
+          const SizedBox(height: 16),
+          Text(state.error!, style: TextStyle(color: scheme.error)),
+        ],
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: state.busy ? null : onStart,
+          icon: const Icon(Icons.mic),
+          label: const Text('Start recording'),
+        ),
+      ],
+    );
+  }
+}
+
+class _LiveBody extends StatelessWidget {
+  const _LiveBody({
+    required this.state,
+    required this.onPause,
+    required this.onResume,
+    required this.onStop,
+  });
+
+  final RecorderState state;
+  final VoidCallback onPause;
+  final VoidCallback onResume;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final paused = state.phase == RecorderPhase.paused;
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _RecordingBadge(),
+          const SizedBox(height: 28),
+          Text(
+            state.formattedElapsed,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.displayMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            paused ? 'Paused · ${state.template.label}' : state.template.label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const Spacer(),
+          if (state.error != null) ...[
+            Text(
+              state.error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: state.busy ? null : (paused ? onResume : onPause),
+                  child: Text(paused ? 'Resume' : 'Pause'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: state.busy ? null : onStop,
+                  child: const Text('Stop'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewBody extends StatelessWidget {
+  const _ReviewBody({
+    required this.state,
+    required this.title,
+    required this.summary,
+    required this.decisions,
+    required this.actions,
+    required this.transcript,
+    required this.onKeep,
+    required this.onDiscard,
+  });
+
+  final RecorderState state;
+  final TextEditingController title;
+  final TextEditingController summary;
+  final TextEditingController decisions;
+  final TextEditingController actions;
+  final TextEditingController transcript;
+  final VoidCallback onKeep;
+  final VoidCallback onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      children: [
+        Text(
+          '${state.template.label} · ${state.formattedElapsed}. The audio stays '
+          'on this device. These notes are what Ask and the pre-meeting brief use.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: title,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(
+            labelText: 'Title',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: summary,
+          minLines: 3,
+          maxLines: 6,
+          decoration: InputDecoration(
+            labelText: 'Summary',
+            hintText: state.template.summaryHint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: decisions,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'Decisions',
+            hintText: 'One decision per line',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: actions,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'Actions',
+            hintText: 'One action per line',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: transcript,
+          minLines: 3,
+          maxLines: 8,
+          decoration: const InputDecoration(
+            labelText: 'Transcript (optional)',
+            hintText: 'Ada: We should ship on Friday',
+            border: OutlineInputBorder(),
+            alignLabelWithHint: true,
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: onKeep,
+          child: const Text('Keep on this device'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(onPressed: onDiscard, child: const Text('Discard')),
+      ],
     );
   }
 }

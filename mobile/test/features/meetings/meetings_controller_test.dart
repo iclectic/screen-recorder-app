@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrivoya/core/models/meeting.dart';
-import 'package:nutrivoya/features/meetings/application/meeting_providers.dart';
-import 'package:nutrivoya/features/meetings/application/meetings_controller.dart';
+import 'package:nimiteim/core/models/meeting.dart';
+import 'package:nimiteim/features/meetings/application/meeting_providers.dart';
+import 'package:nimiteim/features/meetings/application/meetings_controller.dart';
 
 import '../../helpers/fake_meeting_repository.dart';
 

@@ -1,59 +1,104 @@
 import 'package:flutter/material.dart';
 
-/// A small branded logo mark for Nutrivoya. A simple monogram in a rounded
-/// container — intentionally original, not copied from any other product.
-class NutrivoyaLogo extends StatelessWidget {
-  const NutrivoyaLogo({super.key, this.size = 56});
+import '../../app/theme.dart';
+
+/// The Nimiteim waveform. Five bars, mint on any background.
+class NimiteimLogo extends StatelessWidget {
+  const NimiteimLogo({super.key, this.size = 56});
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        'N',
-        style: TextStyle(
-          color: scheme.onPrimary,
-          fontSize: size * 0.5,
-          fontWeight: FontWeight.w700,
-          height: 1,
-        ),
-      ),
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _WaveformPainter(NimiteimTheme.mark),
     );
   }
 }
 
-/// A full Nutrivoya wordmark with logo.
-class NutrivoyaWordmark extends StatelessWidget {
-  const NutrivoyaWordmark({super.key, this.logoSize = 40, this.fontSize = 22});
+/// Wordmark from the brand lockup: waveform, lowercase name, mint dot.
+class NimiteimWordmark extends StatelessWidget {
+  const NimiteimWordmark({super.key, this.logoSize = 40, this.fontSize = 22});
 
   final double logoSize;
   final double fontSize;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        NutrivoyaLogo(size: logoSize),
-        const SizedBox(width: 12),
-        Text(
-          'Nutrivoya',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: fontSize * 0.8,
+        vertical: fontSize * 0.7,
+      ),
+      decoration: BoxDecoration(
+        color: NimiteimTheme.plate,
+        borderRadius: BorderRadius.circular(fontSize),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NimiteimLogo(size: logoSize * 0.72),
+              SizedBox(width: fontSize * 0.4),
+              Text(
+                'nimiteim',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                  height: 1,
+                ),
+              ),
+              SizedBox(width: fontSize * 0.28),
+              Container(
+                width: fontSize * 0.28,
+                height: fontSize * 0.28,
+                decoration: const BoxDecoration(
+                  color: NimiteimTheme.mark,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+class _WaveformPainter extends CustomPainter {
+  const _WaveformPainter(this.color);
+
+  final Color color;
+
+  /// Relative bar heights, centered, matching the brand mark.
+  static const _heights = [0.42, 0.92, 0.58, 1.0, 0.36];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const count = 5;
+    final gap = size.width * 0.1;
+    final barWidth = (size.width - gap * (count - 1)) / count;
+    final radius = Radius.circular(barWidth / 2);
+    for (var i = 0; i < count; i++) {
+      final height = size.height * _heights[i];
+      final top = (size.height - height) / 2;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * (barWidth + gap), top, barWidth, height),
+          radius,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaveformPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

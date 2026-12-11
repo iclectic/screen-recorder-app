@@ -34,5 +34,5 @@ Future<void> main() async {
         : 'placeholder-anon-key',
   );
 
-  runApp(const ProviderScope(child: NutrivoyaApp()));
+  runApp(const ProviderScope(child: NimiteimApp()));
 }

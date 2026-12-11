@@ -1,5 +1,5 @@
-name: nutrivoya
-description: "Nutrivoya — an AI-powered meeting recorder, audio conferencing, transcription, and meeting intelligence application."
+name: nimiteim
+description: "Nimiteim — an AI-powered meeting recorder, audio conferencing, transcription, and meeting intelligence application."
 publish_to: "none" # Prevent accidental publication to pub.dev.
 
 version: 1.0.0+1

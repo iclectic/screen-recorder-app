@@ -10,7 +10,7 @@ class AuthResult {
   bool get isSuccess => user != null && error == null;
 }
 
-/// Abstract authentication contract for Nutrivoya.
+/// Abstract authentication contract for Nimiteim.
 ///
 /// The Supabase implementation lives in [SupabaseAuthRepository]. Keeping this
 /// behind an interface means the auth provider can be swapped or mocked in
@@ -55,7 +55,7 @@ AuthApiException mapAuthError(Object error) {
       message.contains('failed to host') ||
       message.contains('socket')) {
     return const AuthApiException(
-      'Could not reach Nutrivoya. Check your connection and try again.',
+      'Could not reach Nimiteim. Check your connection and try again.',
     );
   }
   return AuthApiException('Something went wrong. Please try again.');

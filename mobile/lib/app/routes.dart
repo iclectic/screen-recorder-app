@@ -1,6 +1,6 @@
-/// Centralised route path constants for Nutrivoya.
-class NutrivoyaRoutes {
-  NutrivoyaRoutes._();
+/// Centralised route path constants for Nimiteim.
+class NimiteimRoutes {
+  NimiteimRoutes._();
 
   static const String splash = '/splash';
   static const String login = '/login';

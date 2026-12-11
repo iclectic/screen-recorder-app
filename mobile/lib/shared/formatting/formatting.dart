@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 
-/// Human-friendly date formatting helpers for Nutrivoya.
-class NutrivoyaFormatting {
-  NutrivoyaFormatting._();
+/// Human-friendly date formatting helpers for Nimiteim.
+class NimiteimFormatting {
+  NimiteimFormatting._();
 
   /// "Today", "Yesterday", a weekday name, or a short date for older items.
   static String relativeDay(DateTime date) {

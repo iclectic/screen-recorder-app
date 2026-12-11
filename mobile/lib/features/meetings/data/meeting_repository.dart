@@ -1,7 +1,7 @@
 import '../../../core/api/api_exception.dart';
 import '../../../core/models/meeting.dart';
 
-/// Abstract contract for reading and managing Nutrivoya meetings.
+/// Abstract contract for reading and managing Nimiteim meetings.
 ///
 /// The mobile client talks to the backend/Supabase through this interface so
 /// the data source can be swapped or mocked without touching UI or controllers.

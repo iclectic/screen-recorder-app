@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrivoya/core/models/action_item.dart';
-import 'package:nutrivoya/core/models/meeting.dart';
-import 'package:nutrivoya/core/models/meeting_notes.dart';
-import 'package:nutrivoya/core/models/transcript_segment.dart';
-import 'package:nutrivoya/core/models/user_profile.dart';
+import 'package:nimiteim/core/models/action_item.dart';
+import 'package:nimiteim/core/models/meeting.dart';
+import 'package:nimiteim/core/models/meeting_notes.dart';
+import 'package:nimiteim/core/models/transcript_segment.dart';
+import 'package:nimiteim/core/models/user_profile.dart';
 
 void main() {
   group('MeetingType', () {

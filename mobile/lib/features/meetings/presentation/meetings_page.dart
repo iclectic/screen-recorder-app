@@ -8,7 +8,7 @@ import '../application/meetings_controller.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 
-/// Nutrivoya meeting history screen.
+/// Nimiteim meeting history screen.
 class MeetingsPage extends ConsumerStatefulWidget {
   const MeetingsPage({super.key});
 
@@ -64,9 +64,9 @@ class _Body extends StatelessWidget {
               icon: Icons.mic_none,
               title: 'No meetings yet.',
               message:
-                  'Record a conversation or start a meeting with Nutrivoya.',
+                  'Record a conversation or start a meeting with Nimiteim.',
               action: FilledButton.icon(
-                onPressed: () => context.go(NutrivoyaRoutes.record),
+                onPressed: () => context.go(NimiteimRoutes.record),
                 icon: const Icon(Icons.mic),
                 label: const Text('Record Conversation'),
               ),
@@ -89,7 +89,7 @@ class _GroupedList extends StatelessWidget {
     final groups = <String, List<Meeting>>{};
     for (final m in meetings) {
       final date = m.startedAt ?? m.createdAt ?? DateTime.now();
-      final key = NutrivoyaFormatting.relativeDay(date);
+      final key = NimiteimFormatting.relativeDay(date);
       groups.putIfAbsent(key, () => []).add(m);
     }
 
@@ -126,7 +126,7 @@ class _MeetingCard extends StatelessWidget {
       child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => context.go(NutrivoyaRoutes.meetingDetailFor(meeting.id)),
+          onTap: () => context.go(NimiteimRoutes.meetingDetailFor(meeting.id)),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
@@ -139,18 +139,16 @@ class _MeetingCard extends StatelessWidget {
                     children: [
                       Text(
                         meeting.title,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w600),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         _subtitle(meeting),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ],
                   ),

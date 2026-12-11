@@ -7,7 +7,7 @@ import '../../../core/services/providers.dart';
 import '../../../shared/widgets/async_value_view.dart';
 import '../application/auth_controller.dart';
 
-/// Nutrivoya login screen.
+/// Nimiteim login screen.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
@@ -45,7 +45,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const NutrivoyaWordmark(logoSize: 56, fontSize: 26),
+                const NimiteimWordmark(logoSize: 56, fontSize: 26),
                 const SizedBox(height: 32),
                 Text(
                   'Welcome back',
@@ -55,7 +55,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in to your Nutrivoya account.',
+                  'Sign in to your Nimiteim account.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -122,13 +122,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'New to Nutrivoya?',
+                      'New to Nimiteim?',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     TextButton(
                       onPressed: isLoading
                           ? null
-                          : () => context.go(NutrivoyaRoutes.signUp),
+                          : () => context.go(NimiteimRoutes.signUp),
                       child: const Text('Create an account'),
                     ),
                   ],
@@ -210,7 +210,7 @@ class _ConfigBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Nutrivoya is not configured yet. Add your Supabase keys to '
+              'Nimiteim is not configured yet. Add your Supabase keys to '
               'mobile/.env (see .env.example) to enable sign in.',
               style: TextStyle(color: scheme.onTertiaryContainer, fontSize: 13),
             ),

@@ -32,7 +32,46 @@ const Login: React.FC<LoginProps> = ({ onLogin, error, loading }) => {
         borderRadius: 8,
       }}
     >
-      <h2 style={{ textAlign: 'center', marginBottom: 24 }}>AutoAdvise Login</h2>
+      <div
+        style={{
+          background: '#161C24',
+          borderRadius: 16,
+          padding: '22px 16px 18px',
+          marginBottom: 24,
+          textAlign: 'center',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+          }}
+        >
+          <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 28 }}>
+            {[14, 26, 16, 28, 11].map((height) => (
+              <span
+                key={height}
+                style={{
+                  width: 4,
+                  height,
+                  borderRadius: 99,
+                  background: '#2EE6C0',
+                  display: 'inline-block',
+                }}
+              />
+            ))}
+          </span>
+          <span style={{ color: '#fff', fontWeight: 800, fontSize: 28, letterSpacing: -0.6 }}>
+            nimiteim
+          </span>
+          <span
+            aria-hidden="true"
+            style={{ width: 8, height: 8, borderRadius: 99, background: '#2EE6C0', display: 'inline-block' }}
+          />
+        </div>
+      </div>
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 16 }}>
           <label htmlFor="username" style={{ display: 'block', marginBottom: 4 }}>

@@ -7,10 +7,11 @@ import '../../../core/models/meeting.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/services/providers.dart';
 import '../../../features/meetings/application/meetings_controller.dart';
+import '../../../features/memory/presentation/memory_home_section.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 
-/// Nutrivoya home screen — the launch pad for recording and meetings.
+/// Nimiteim home screen — the launch pad for recording and meetings.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -36,12 +37,12 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nutrivoya'),
+        title: const Text('Nimiteim'),
         actions: [
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.go(NutrivoyaRoutes.settings),
+            onPressed: () => context.go(NimiteimRoutes.settings),
           ),
         ],
       ),
@@ -54,6 +55,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             _Greeting(user: user),
             const SizedBox(height: 20),
             const _PrimaryActions(),
+            const SizedBox(height: 20),
+            const MemoryHomeSection(),
             const SizedBox(height: 28),
             _RecentMeetings(state: meetingsState),
           ],
@@ -94,13 +97,13 @@ class _PrimaryActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FilledButton.icon(
-          onPressed: () => context.go(NutrivoyaRoutes.conferenceNew),
+          onPressed: () => context.go(NimiteimRoutes.conferenceNew),
           icon: const Icon(Icons.groups),
           label: const Text('Start Meeting'),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
-          onPressed: () => context.go(NutrivoyaRoutes.record),
+          onPressed: () => context.go(NimiteimRoutes.record),
           icon: const Icon(Icons.mic_none),
           label: const Text('Record Conversation'),
         ),
@@ -158,9 +161,9 @@ class _RecentBody extends StatelessWidget {
         return EmptyStateView(
           icon: Icons.mic_none,
           title: 'No meetings yet.',
-          message: 'Record your first conversation with Nutrivoya.',
+          message: 'Record your first conversation with Nimiteim.',
           action: FilledButton.icon(
-            onPressed: () => context.go(NutrivoyaRoutes.record),
+            onPressed: () => context.go(NimiteimRoutes.record),
             icon: const Icon(Icons.mic),
             label: const Text('Record Conversation'),
           ),
@@ -182,16 +185,16 @@ class _MeetingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dateText = meeting.startedAt != null
-        ? NutrivoyaFormatting.relativeDay(meeting.startedAt!)
+        ? NimiteimFormatting.relativeDay(meeting.startedAt!)
         : (meeting.createdAt != null
-              ? NutrivoyaFormatting.relativeDay(meeting.createdAt!)
+              ? NimiteimFormatting.relativeDay(meeting.createdAt!)
               : '');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => context.go(NutrivoyaRoutes.meetingDetailFor(meeting.id)),
+          onTap: () => context.go(NimiteimRoutes.meetingDetailFor(meeting.id)),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(

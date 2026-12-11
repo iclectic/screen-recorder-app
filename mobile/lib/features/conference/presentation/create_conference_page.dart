@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/widgets.dart';
 
-/// Placeholder for creating / joining a Nutrivoya conference.
+/// Placeholder for creating / joining a Nimiteim conference.
 ///
 /// LiveKit-powered audio conferencing is implemented in Milestone 5. This
 /// shell keeps the route reachable from Home so navigation is wired up
@@ -22,7 +22,7 @@ class CreateConferencePage extends StatelessWidget {
         icon: Icons.groups,
         title: isJoining ? 'Joining coming soon' : 'Conferencing coming soon',
         message: isJoining
-            ? 'Joining a Nutrivoya meeting via invite link will arrive with '
+            ? 'Joining a Nimiteim meeting via invite link will arrive with '
                   'conferencing support.'
             : 'Audio conferencing with invites, mute, and server-side recording '
                   'will arrive with conferencing support.',

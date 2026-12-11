@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// A participant in a Nutrivoya meeting.
+/// A participant in a Nimiteim meeting.
 ///
 /// Mirrors the `meeting_participants` table. For non-account participants
 /// (e.g. guests in a conference), [userId] may be null.

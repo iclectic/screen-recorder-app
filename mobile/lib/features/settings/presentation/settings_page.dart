@@ -7,7 +7,7 @@ import '../../../core/models/user_profile.dart';
 import '../../../core/services/providers.dart';
 import '../../../shared/widgets/async_value_view.dart';
 
-/// Nutrivoya settings screen.
+/// Nimiteim settings screen.
 ///
 /// For Milestone 1 this is a shell covering account info, preferences, and
 /// about/legal entries. Recording, conferencing, and notification settings
@@ -47,17 +47,17 @@ class SettingsPage extends ConsumerWidget {
           _SectionTitle('About'),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('Nutrivoya'),
-            subtitle: const Text('AI meeting recorder & intelligence'),
+            title: const Text('Nimiteim'),
+            subtitle: const Text('Meeting recorder'),
             trailing: const Icon(Icons.chevron_right),
             enabled: false,
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: const Text('Privacy & consent'),
-            subtitle: const Text('How Nutrivoya handles recordings'),
+            subtitle: const Text('Audio stays on this device until you upload'),
             trailing: const Icon(Icons.chevron_right),
-            enabled: false,
+            onTap: () => _showPrivacy(context),
           ),
           if (!configured) const _ConfigNotice(),
           const SizedBox(height: 16),
@@ -72,11 +72,32 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              'Nutrivoya · Milestone 1',
+              'Nimiteim',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPrivacy(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Privacy & consent'),
+        content: const Text(
+          'Nimiteim records only after you tap start, and it keeps a Recording '
+          'indicator on screen while the microphone is on. The audio file stays '
+          'on this device. Nimiteim does not upload it from the recorder, and '
+          'it does not put a bot in your call.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -106,7 +127,7 @@ class SettingsPage extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(authControllerProvider.notifier).signOut();
       if (context.mounted) {
-        context.go(NutrivoyaRoutes.login);
+        context.go(NimiteimRoutes.login);
       }
     }
   }
@@ -120,13 +141,13 @@ class _ProfileSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = user?.displayName.isNotEmpty == true
         ? user!.displayName
-        : 'Nutrivoya user';
+        : 'Nimiteim user';
     final email = user?.email;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Row(
         children: [
-          const NutrivoyaLogo(size: 48),
+          const NimiteimLogo(size: 48),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -193,7 +214,7 @@ class _ConfigNotice extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Nutrivoya is not configured. Add Supabase keys to mobile/.env '
+                'Nimiteim is not configured. Add Supabase keys to mobile/.env '
                 '(see .env.example) to enable sign in and meetings.',
                 style: TextStyle(
                   color: scheme.onTertiaryContainer,
