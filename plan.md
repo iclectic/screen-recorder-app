@@ -1,0 +1,362 @@
+# Nimiteim plan
+
+This is the file we follow to build Nimiteim up to [MeetJamie](https://www.meetjamie.ai/), and then past it.
+
+We do the steps in order. A step is finished when its **Done when** is true in the app and in the tests, and the box below is ticked in the same change. We do not start the next step before that.
+
+The product name is Nimiteim. The repository is still `screen-recorder-app`. The longer design notes, threat model, and release checklist live in [docs/plan.md](docs/plan.md). If the two files ever disagree about the order of work, this file wins, and we fix the other one.
+
+---
+
+## How Jamie works, and what we are matching
+
+Jamie’s public product, from their site and docs, is five jobs. No bot joins the call. The desktop app and the phone capture the meeting you are already in.
+
+| Jamie | What it means | Our step |
+| --- | --- | --- |
+| Prepare | A briefing from past meetings before you walk in | 1, then 5, then 7 |
+| Capture | Online or in person, notes without a guest in the room | 0 on the phone, 6 on the desktop |
+| Document | A transcript, a summary, actions, and a template you chose | 3 and 4 |
+| Chat | Ask across one meeting or all of them, and draft a follow-up | 0 as search, 5 with a timestamp, 10 as a draft you copy |
+| A meeting that starts itself | Calendar plus the microphone, a countdown you can cancel, stop when the room goes quiet | 8. Off unless you turn it on |
+
+Speaker names you can correct are step 9. A consent note to the other people, once the calendar is connected, is step 11.
+
+We are not cloning their enterprise package in this plan: SSO, SCIM, ISO paperwork, CRM writeback. Those are real, and they come after the loop above works. Shipping a badge without the loop would be the wrong product.
+
+## Where we go past Jamie
+
+Jamie streams the audio off the device to make the transcript, and they do not keep the recording, except a few seconds per speaker when speaker clips are on. Nimiteim keeps the audio on the device, and Ask is not allowed to answer without a line you can open.
+
+That is the lead. The rest:
+
+- Record, keep, brief, and Ask work with the network off.
+- A drafted summary is labeled a draft until you edit it and tap Keep.
+- Recording never begins on a dark screen. If automatic start is on, you get a countdown and a cancel.
+- You can export the note as a file you own.
+
+Those land in steps 13 to 17, after the Jamie loop is real. Doing them earlier would polish a note that disappears when the app is killed.
+
+## Rules
+
+1. Nimiteim never joins the meeting as a participant.
+2. The live state shows the word Recording and a timer. Colour is extra.
+3. The microphone starts on a tap, and the permission prompt belongs to that tap.
+4. The audio file stays on the device unless a later step’s button says it will leave.
+5. Ask quotes a line, or it says it found nothing.
+6. Service-role keys, LiveKit secrets, and model keys never ship in a client.
+7. One primary action per screen.
+
+## Where the code is
+
+| You want to understand | Open |
+| --- | --- |
+| Note shapes, the brief, Ask | `mobile/lib/core/intelligence/` |
+| The list of kept meetings | `mobile/lib/features/memory/application/meeting_memory.dart` |
+| Record, pause, stop, keep | `mobile/lib/features/recorder/` |
+| Home | `mobile/lib/features/home/` and `mobile/lib/features/memory/presentation/` |
+| A single kept meeting | `mobile/lib/features/meetings/presentation/local_meeting_view.dart` |
+| Desktop capture | `src/renderer/` and `src/main.ts` |
+| Tests for the loop | `mobile/test/core/intelligence_test.dart`, `mobile/test/features/recorder/` |
+
+The kept note is a `CapturedMeeting`: id, title, template, time, duration, audio path, notes, transcript segments, actions. Today that object lives in memory. The audio file is already on disk. That split is why step 1 is first.
+
+---
+
+## Step 0 — Already in the app
+
+- [x] Phone: pick a note shape, tap start, see Recording, pause, resume, stop.
+- [x] Six shapes: general, standup, client call, interview, 1:1, decisions.
+- [x] Keep writes an audio file and a note for this session. Discard removes the file.
+- [x] Home briefs from open actions and recent decisions in that session.
+- [x] Ask searches the text you kept and quotes the line. No model call.
+- [x] Desktop can capture a window after consent. It does not yet make the same note.
+
+---
+
+## Step 1 — The note is still there tomorrow
+
+Jamie’s meeting list is still there after you quit. Ours is not. Until this step, the brief and Ask are a demo.
+
+**Build**
+
+1. Add a `MeetingStore` interface with `load`, `save`, and `delete`.
+2. Implement it with SQLite on the phone. The row holds the same fields as `CapturedMeeting`, including the audio path and the transcript segments.
+3. `MeetingMemoryController` reads from the store on startup and writes through it on Keep and Discard. The widgets keep watching the controller. They do not talk to SQLite.
+4. Save the row only after the audio file is closed. If the save fails, stay on the review screen and say the note was not kept.
+5. Delete the audio file when the row is deleted.
+
+**Done when**
+
+- A test saves a meeting, opens a new store on the same file, and reads the same title, shape, decisions, actions, and audio path.
+- Ask and the brief, run on the reloaded list, match the results they give for the same fixture today.
+- On a device: keep a note, force-quit, reopen, the note is on Home and the audio still plays.
+
+**Leave for later.** Transcription. Sync. A visual redesign.
+
+---
+
+## Step 2 — A recording that can be interrupted
+
+**Build**
+
+1. Write the audio to the file while recording, not only when you tap stop. A crash mid-meeting leaves a file.
+2. Define the ending for each interruption, and test it with a fake recorder:
+   - Phone call or another app takes the mic: pause, or stop into review if the platform will not resume. The indicator matches.
+   - Permission revoked: stop, keep the partial file, explain it.
+   - Disk full: stop, explain it.
+   - App backgrounded: keep recording only if a system indicator is still visible (a notification on Android, the background recording mode on iOS). If that is not possible, stop and say so. Never record with no indicator.
+3. The timer follows the recorder, not a clock in the widget.
+
+**Done when**
+
+- Controller tests cover interruption, revoke, disk full, and background.
+- The widget test for the live state still finds the word Recording.
+- The partial file can be kept as a note through step 1’s store.
+
+---
+
+## Step 3 — A transcript, on the device
+
+Jamie’s notes appear in seconds because speech becomes text. Ours will do that without sending the audio away.
+
+**Build**
+
+1. Add a `Transcriber` interface. Input is the audio file. Output is segments with start, end, and text, or a typed error.
+2. The first real implementation runs on device. Tests use a fake that returns a fixture or a failure.
+3. After stop, the review screen shows progress. The person can tap Keep before it finishes. The transcript then fills the saved row.
+4. Failure, silence, or an unsupported device: the note still saves, the transcript area says why, the audio remains.
+5. Speaker labels start as “Speaker”. Do not invent names.
+6. Log the error code. Do not log the transcript text.
+
+**Done when**
+
+- Tests cover success, failure, and empty audio, and the saved row matches.
+- Airplane mode does not change the on-device result.
+- Editing a segment updates the store, and Ask can find that line.
+
+---
+
+## Step 4 — The note shape fills itself, and you can edit it
+
+**Build**
+
+1. Add a `NoteDrafter` per shape. It reads the transcript and returns the fields that shape already promises:
+   - Standup: what moved, what is blocked, who is next.
+   - Client call: what they asked, what you promised, when you follow up.
+   - Interview: the role, the signal, the decision still open.
+   - 1:1: what they needed, what you agreed, the follow-up.
+   - Decisions: the decision, the owner, what happens if it slips.
+   - General: summary, points, decisions.
+2. Map those into the summary, decisions, and actions the brief and Ask already understand.
+3. The default drafter runs on device. If a drafter needs the network, the button says so in one line, and nothing is sent until that tap.
+4. Fields are editable. Keep stores what the person left in the fields, not the untouched draft.
+
+**Done when**
+
+- A fixture transcript for each shape produces the fields that shape names.
+- A widget test edits one field and Keep stores the edit.
+- The network drafter is not constructed unless that button was tapped.
+
+---
+
+## Step 5 — Ask and the brief cite the meeting
+
+**Build**
+
+1. An Ask hit carries the meeting id, the title, the quote, and the segment start time.
+2. Tapping the hit opens that meeting on that line.
+3. No match stays an empty, honest state. No sentence is written when there are no hits.
+4. The brief stays short. Each line names the meeting it came from. Completed actions stay out.
+5. Home with no notes is one sentence and Record. No empty card of headings.
+
+**Done when**
+
+- Tests cover a hit with a time, a miss, and a brief built only from open actions.
+- The meeting screen scrolls to the quoted segment.
+
+---
+
+## Step 6 — The desktop makes the same note
+
+Jamie on a laptop records Zoom, Meet, Teams, or any other call, and the participant list does not gain a bot. Our Electron app can already capture a window. It does not yet produce a `CapturedMeeting`.
+
+**Build**
+
+1. Use the same states as the phone: idle, recording, paused, review, kept, discarded, failed.
+2. Write the audio file locally first. Upload is not the only way a recording exists.
+3. Run the same `Transcriber` and `NoteDrafter`. If on-device speech cannot read that format, say so and keep the file. Do not upload it quietly.
+4. Keep, reopen, and Ask on that computer.
+5. The capture still starts from the window the person selected. No participant is injected.
+
+**Done when**
+
+- A desktop recording can be kept and asked about on that computer, and the answer is a quote.
+- A manual check records a Meet or Zoom window and the participant list is unchanged.
+
+**Leave for later.** Syncing that note to the phone. That is step 17, and it stays off until the person asks.
+
+---
+
+## Step 7 — The hour before the meeting
+
+**Build**
+
+1. Read the calendar only after the person turns it on, from the brief, not at first launch. Google Calendar first, Outlook when that path is solid.
+2. Home names the next event.
+3. Match it to kept notes by title and, when we have them, attendees. Show open actions and decisions from the matches, each with its source meeting.
+4. No match: show the event title and Record. Do not invent context.
+5. A reminder fires on the device at the lead time they chose, including offline.
+6. Revoking calendar permission removes the event and leaves the notes. Home still records.
+
+**Done when**
+
+- A fake calendar test covers a match, a miss, and permission denied.
+- The denied state is today’s Home, not an error that blocks Record.
+
+---
+
+## Step 8 — Offer to start, then stop when the room is quiet
+
+Jamie detects a live call and can start on its own, with a countdown and a cancel. Automatic start is off until the person turns it on. We copy that caution.
+
+**Build**
+
+1. On the desktop, when a known meeting app takes the microphone and a calendar event is starting or just started, show “Start Nimiteim?”. One tap starts. Ignoring it does nothing.
+2. Automatic start is a setting, off by default. When it is on, show a countdown and a cancel before any audio is kept. No countdown, no recording.
+3. Only known meeting apps can trigger this. A voice memo does not.
+4. An exclusion list of apps that never trigger it.
+5. When the recording has been silent for a defined stretch, stop into review. Do not discard.
+6. In person, with no call app, automatic start happens only if they also turned that condition on, and only for a calendar event, and only with the countdown.
+
+**Done when**
+
+- Tests cover: prompt shown, prompt ignored, countdown cancelled, countdown completed, unknown app ignored, silence stops into review.
+- Cancelling the countdown leaves no audio file.
+
+---
+
+## Step 9 — Speaker names a person can fix
+
+**Build**
+
+1. Segments can be grouped by speaker.
+2. The person renames “Speaker 2” once, and that name applies to the same speaker in this meeting.
+3. Remember the rename on this device for later meetings only when the match is the same local speaker id. Do not guess a name from the transcript.
+4. Playback of a short clip for that speaker comes from the audio file we already kept. We do not upload a clip to create it.
+
+**Done when**
+
+- A test renames a speaker and every segment with that id shows the new name.
+- Ask can quote a line and show the name the person set.
+
+---
+
+## Step 10 — A follow-up you copy, not one we send
+
+Jamie drafts the email, the Slack note, the interview feedback. The person copies it.
+
+**Build**
+
+1. From a meeting, “Draft follow-up” uses the kept note and the transcript.
+2. The draft is editable.
+3. Copy puts it on the clipboard. Nimiteim does not send mail or post to Slack in this step.
+4. The same action exists inside Ask for this meeting: “Draft a follow-up” is a button, and the result stays attached to the quotes it used.
+
+**Done when**
+
+- A fixture meeting produces a draft that contains the decision and the open action from that fixture.
+- Copy does not call the network.
+
+---
+
+## Step 11 — Tell the other people, when we know the meeting
+
+**Build**
+
+1. Once the calendar event has attendees, offer “Email a consent note” for 24 hours before, off by default.
+2. The note says a recording will be made on your device. It does not include the audio or the transcript.
+3. Sending is an explicit tap, and the screen names the recipients.
+
+**Done when**
+
+- The toggle defaults off.
+- A test of the note body contains no transcript text and no audio path.
+
+---
+
+## Step 12 — The release bar for the Jamie loop
+
+Before calling the loop done:
+
+- [ ] App icon is the mark. The name on the home screen is Nimiteim.
+- [ ] Record is unreachable until the microphone permission is granted, at record time.
+- [ ] Recording shows the word and the timer.
+- [ ] Keep survives a force-quit. Discard removes the file.
+- [ ] Ask with no match does not invent a sentence.
+- [ ] Airplane mode still records and still opens kept notes.
+- [ ] Logs from a session contain no transcript and no note text.
+- [ ] No service-role key, LiveKit secret, or model key in the client.
+- [ ] `flutter test` and `flutter analyze` pass. Desktop lint passes for the files this release touches.
+- [ ] VoiceOver or TalkBack can tell that a recording is in progress.
+- [ ] Cold start to an interactive Home is under 2 seconds on a mid-range phone, after the first launch.
+- [ ] Tap Start to the Recording label is under half a second, excluding the system permission sheet.
+- [ ] A two-hour recording stays flat in memory. The samples are in the file.
+
+The manual script: install, record two minutes, kill the app, reopen, ask a question, find the quote, play the audio.
+
+---
+
+## After the loop: better than Jamie
+
+Start these only when step 12 is checked.
+
+### Step 13 — Replay
+
+The meeting screen plays the audio file. A quote seeks to its start time. This is the thing Jamie does not keep.
+
+**Done when.** A test, or a manual check, seeks from an Ask hit to that moment in the file. The file never leaves the device for this to work.
+
+### Step 14 — Offline is the normal case
+
+Record, keep, transcribe, brief, and Ask with the radio off, on a note that was kept offline.
+
+**Done when.** The manual script from step 12 passes in airplane mode, including the transcript from step 3.
+
+### Step 15 — A file you own
+
+Export the note as Markdown: title, date, summary, decisions, actions, transcript. Share sheet on the phone, save dialog on the desktop. The export is the note, not the database.
+
+**Done when.** A test renders a fixture meeting to Markdown and the audio path is not in the file.
+
+### Step 16 — Review before anything is automated
+
+Jamie can update a CRM or a doc after the meeting. Our version runs only after the person reads the draft.
+
+**Build.** A workflow is a list of steps the person can see: draft the follow-up, create the tasks, and, later, write to a tool they connected. The first version stops at “show me what you would do.” Nothing is sent until they tap Run.
+
+**Done when.** A workflow with no Run tap makes zero network calls. A test locks that.
+
+### Step 17 — The phone and the computer, still private
+
+A kept note can move to the other device only when the person turns sync on. If we cannot encrypt it so the server cannot read it, the screen says the server can read it. Sync off is the default, and the local store still works.
+
+**Done when.** A fresh install with sync off has an empty store and can record. A test of the off state makes no upload call.
+
+---
+
+## What we will not do in this plan
+
+- A bot that joins Zoom, Meet, or Teams.
+- A recording that continues with the screen off and no system indicator.
+- Invented speaker names.
+- A cloud account the recorder cannot live without.
+- A company name or a hardware product in the interface.
+
+---
+
+## Working agreement
+
+When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
+
+The next step is **Step 1 — The note is still there tomorrow.**
