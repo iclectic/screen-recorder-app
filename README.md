@@ -55,6 +55,7 @@ The two clients do not yet share one meeting record. The phone is where the note
 | Ask across those notes, with a quote | Yes. It searches text. It does not call a model |
 | Notes still there after you force-quit | Yes. The note is in a local database, and the audio file stays with it |
 | Automatic transcript | On the device, after you stop. This build has no speech model, so the note says so and keeps the audio. When a model is present, the lines are labeled Speaker and you can edit them |
+| Note shape fills in | On the device, from lines that name the shape's fields. You can edit every field before Keep. A network draft is a separate button, and this build sends nothing |
 | Calendar | Not yet |
 | A bot in the call | No, and that stays no |
 
@@ -222,4 +223,4 @@ The plan's release section is the list a build has to pass before it is called d
 
 ## Status
 
-Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. After you stop, it transcribes on the device. This build has no speech model yet, so that step says so and keeps the audio. The next build is a draft that fills the note shape you picked. The order and the exit test for each step are in [plan.md](plan.md).
+Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. After you stop, it transcribes on the device and fills the note shape from lines that name each field. You can edit those fields before Keep. This build has no speech model yet, and it does not send a transcript anywhere. The next build is Ask citing the meeting and the time. The order and the exit test for each step are in [plan.md](plan.md).

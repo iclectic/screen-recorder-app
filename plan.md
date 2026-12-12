@@ -54,6 +54,7 @@ Those land in steps 13 to 17, after the Jamie loop is real. Doing them earlier w
 | Note shapes, the brief, Ask | `mobile/lib/core/intelligence/` |
 | The list of kept meetings | `mobile/lib/features/memory/application/meeting_memory.dart` |
 | Record, pause, stop, keep, transcribe | `mobile/lib/features/recorder/` |
+| How a shape fills its fields | `mobile/lib/core/intelligence/note_draft.dart` |
 | Home | `mobile/lib/features/home/` and `mobile/lib/features/memory/presentation/` |
 | A single kept meeting | `mobile/lib/features/meetings/presentation/local_meeting_view.dart` |
 | Desktop capture | `src/renderer/` and `src/main.ts` |
@@ -144,6 +145,8 @@ Jamie’s notes appear in seconds because speech becomes text. Ours do that with
 ---
 
 ## Step 4 — The note shape fills itself, and you can edit it
+
+- [x] Done in the app. After the transcript is ready, the shape's fields fill on the device from lines that name those fields. Empty lines stay empty. You can edit a field, and Keep stores what you left there. The network drafter is built only when you tap the button that says the transcript would leave the device. This build has no network drafter configured, so that tap sends nothing.
 
 **Build**
 
@@ -365,4 +368,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 4 — The note shape fills itself, and you can edit it.**
+The next step is **Step 5 — Ask and the brief cite the meeting.**

@@ -6,6 +6,7 @@ import 'package:nimiteim/core/intelligence/captured_meeting.dart';
 import 'package:nimiteim/core/intelligence/note_template.dart';
 import 'package:nimiteim/features/memory/application/meeting_memory.dart';
 import 'package:nimiteim/features/memory/data/meeting_store.dart';
+import 'package:nimiteim/core/intelligence/note_draft.dart';
 import 'package:nimiteim/features/recorder/application/recorder_controller.dart';
 import 'package:nimiteim/features/recorder/data/audio_recorder_service.dart';
 import 'package:nimiteim/features/recorder/data/transcriber.dart';
@@ -38,7 +39,10 @@ void main() {
     );
   });
 
-  void useTranscriber(Transcriber transcriber) {
+  void useTranscriber(
+    Transcriber transcriber, {
+    NoteDrafter Function()? networkDrafter,
+  }) {
     controller.dispose();
     controller = RecorderController(
       recorder: recorder,
@@ -48,6 +52,7 @@ void main() {
       now: () => DateTime(2026, 4, 2, 9),
       idFactory: () => 'local-1',
       transcriber: transcriber,
+      networkDrafter: networkDrafter,
     );
   }
 
@@ -375,6 +380,56 @@ void main() {
     expect(memory.state.single.transcript.single.speakerLabel, 'Ada');
     expect(memory.state.single.transcriptNotice, isNull);
   });
+
+  test('the network drafter is constructed only when asked', () async {
+    var built = 0;
+    useTranscriber(
+      _ScriptedTranscriber(
+        TranscriptResult.lines(const [
+          TimedUtterance(
+            startMs: 0,
+            endMs: 400,
+            text: 'Summary: The pilot stays',
+          ),
+        ]),
+      ),
+      networkDrafter: () {
+        built += 1;
+        return _CountingDrafter();
+      },
+    );
+    await controller.start();
+    await controller.stop();
+    await pumpEventQueue();
+    expect(built, 0);
+    expect(controller.state.noteDraft?.textFor('Summary'), 'The pilot stays');
+
+    await controller.keep(
+      title: 'Ada pilot',
+      summary: 'The pilot stays',
+      decisionsText: '',
+      actionsText: '',
+      transcriptText: '',
+    );
+    expect(built, 0);
+
+    await controller.start();
+    await controller.stop();
+    await pumpEventQueue();
+    await controller.draftWithNetwork(const ['Summary: From the network']);
+    expect(built, 1);
+    expect(controller.state.noteDraft?.textFor('Summary'), 'From the network');
+  });
+}
+
+class _CountingDrafter implements NoteDrafter {
+  @override
+  bool get usesNetwork => true;
+
+  @override
+  Future<NoteDraft> draft(NoteTemplate template, List<String> lines) async {
+    return OnDeviceNoteDrafter().draft(template, lines);
+  }
 }
 
 class _ScriptedTranscriber implements Transcriber {

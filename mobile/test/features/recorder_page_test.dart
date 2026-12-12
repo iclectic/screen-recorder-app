@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nimiteim/features/conference/presentation/create_conference_page.dart';
 import 'dart:async';
 
+import 'package:nimiteim/core/intelligence/note_draft.dart';
 import 'package:nimiteim/features/memory/application/meeting_memory.dart';
 import 'package:nimiteim/features/memory/data/meeting_store.dart';
 import 'package:nimiteim/features/recorder/application/recorder_controller.dart';
@@ -97,6 +98,121 @@ void main() {
     await tester.pumpAndSettle();
     expect(memory.state.single.transcript.single.text, 'Ship the proposal');
     expect(memory.state.single.transcript.single.speakerLabel, 'Speaker');
+  });
+
+  testWidgets('editing a drafted field is what Keep stores', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final memory = MeetingMemoryController(MemoryMeetingStore());
+    final controller = RecorderController(
+      recorder: _FakeAudioRecorder(),
+      paths: _FakePaths(),
+      memory: memory,
+      transcriber: _ReadyTranscriber(
+        TranscriptResult.lines(const [
+          TimedUtterance(
+            startMs: 0,
+            endMs: 100,
+            text: 'Summary: The pilot stays',
+          ),
+          TimedUtterance(
+            startMs: 100,
+            endMs: 200,
+            text: 'Point: Price was open',
+          ),
+          TimedUtterance(
+            startMs: 200,
+            endMs: 300,
+            text: 'Decision: Price stays',
+          ),
+        ]),
+      ),
+      clock: _ManualClock(),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recorderControllerProvider.overrideWith((ref) => controller),
+        ],
+        child: const MaterialApp(home: RecorderPage()),
+      ),
+    );
+
+    await tester.tap(find.text('Start recording'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('The pilot stays'), findsOneWidget);
+    expect(
+      find.text(
+        'Filled on this device from the transcript. Edit any field before you keep it.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == 'Summary',
+      ),
+      'The pilot price changed',
+    );
+    await tester.tap(find.text('Keep on this device'));
+    await tester.pumpAndSettle();
+
+    expect(memory.state.single.notes.summary, 'The pilot price changed');
+    expect(memory.state.single.notes.keyPoints, ['Price was open']);
+    expect(memory.state.single.notes.keyDecisions, ['Price stays']);
+  });
+
+  testWidgets('the network button is what constructs the network drafter', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var built = 0;
+    final controller = RecorderController(
+      recorder: _FakeAudioRecorder(),
+      paths: _FakePaths(),
+      memory: MeetingMemoryController(MemoryMeetingStore()),
+      transcriber: _ReadyTranscriber(TranscriptResult.unsupported()),
+      networkDrafter: () {
+        built += 1;
+        return const NetworkNoteDrafter(send: unavailableNetworkDraft);
+      },
+      clock: _ManualClock(),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recorderControllerProvider.overrideWith((ref) => controller),
+        ],
+        child: const MaterialApp(home: RecorderPage()),
+      ),
+    );
+
+    await tester.tap(find.text('Start recording'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(built, 0);
+
+    await tester.tap(
+      find.text(
+        'Fill with the network. This sends the transcript off this device.',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(built, 1);
+    expect(find.text(NoteDraft.nothingSent), findsOneWidget);
   });
 
   testWidgets('CreateConferencePage placeholder renders for new meeting', (

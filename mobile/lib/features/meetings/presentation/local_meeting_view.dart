@@ -80,6 +80,21 @@ class _Summary extends StatelessWidget {
               : summary,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
+        if (meeting.notes.keyPoints.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(
+            'Points',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          for (final point in meeting.notes.keyPoints)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('· $point'),
+            ),
+        ],
         if (meeting.notes.keyDecisions.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text(

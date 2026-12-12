@@ -86,6 +86,9 @@ List<MeetingAskHit> askMeetings(
     for (final decision in meeting.notes.keyDecisions) {
       consider(decision, 'Decision');
     }
+    for (final point in meeting.notes.keyPoints) {
+      consider(point, 'Point');
+    }
     for (final action in meeting.actions) {
       consider(action.description, 'Action');
     }

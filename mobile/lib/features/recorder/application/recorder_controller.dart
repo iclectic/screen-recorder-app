@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/note_draft.dart';
 import '../../../core/intelligence/note_template.dart';
 import '../../../core/models/action_item.dart';
 import '../../../core/models/meeting_notes.dart';
@@ -27,6 +28,8 @@ class RecorderState {
     this.transcribing = false,
     this.transcriptNotice,
     this.draft = const [],
+    this.noteDraft,
+    this.draftNotice,
   });
 
   final RecorderPhase phase;
@@ -38,6 +41,13 @@ class RecorderState {
   final bool transcribing;
   final String? transcriptNotice;
   final List<TimedUtterance> draft;
+
+  /// Fields filled from the transcript. The review screen copies these into
+  /// the boxes until the person edits a box.
+  final NoteDraft? noteDraft;
+
+  /// Why a network draft did not change the fields.
+  final String? draftNotice;
 
   bool get isLive =>
       phase == RecorderPhase.recording || phase == RecorderPhase.paused;
@@ -62,6 +72,10 @@ class RecorderState {
     String? transcriptNotice,
     bool clearTranscriptNotice = false,
     List<TimedUtterance>? draft,
+    NoteDraft? noteDraft,
+    bool clearNoteDraft = false,
+    String? draftNotice,
+    bool clearDraftNotice = false,
   }) {
     return RecorderState(
       phase: phase ?? this.phase,
@@ -75,6 +89,8 @@ class RecorderState {
           ? null
           : (transcriptNotice ?? this.transcriptNotice),
       draft: draft ?? this.draft,
+      noteDraft: clearNoteDraft ? null : (noteDraft ?? this.noteDraft),
+      draftNotice: clearDraftNotice ? null : (draftNotice ?? this.draftNotice),
     );
   }
 }
@@ -107,6 +123,8 @@ class RecorderController extends StateNotifier<RecorderState> {
     required RecordingPathProvider paths,
     required MeetingMemoryController memory,
     Transcriber? transcriber,
+    NoteDrafter? drafter,
+    NoteDrafter Function()? networkDrafter,
     ElapsedClock? clock,
     DateTime Function()? now,
     String Function()? idFactory,
@@ -114,6 +132,8 @@ class RecorderController extends StateNotifier<RecorderState> {
        _paths = paths,
        _memory = memory,
        _transcriber = transcriber ?? OnDeviceTranscriber(),
+       _drafter = drafter ?? const OnDeviceNoteDrafter(),
+       _networkDrafter = networkDrafter ?? _unavailableNetworkDrafter,
        _clock = clock ?? PeriodicElapsedClock(),
        _now = now ?? DateTime.now,
        _idFactory = idFactory,
@@ -127,6 +147,8 @@ class RecorderController extends StateNotifier<RecorderState> {
   final RecordingPathProvider _paths;
   final MeetingMemoryController _memory;
   final Transcriber _transcriber;
+  final NoteDrafter _drafter;
+  final NoteDrafter Function() _networkDrafter;
   final ElapsedClock _clock;
   _PendingTake? _pending;
   final DateTime Function() _now;
@@ -240,6 +262,7 @@ class RecorderController extends StateNotifier<RecorderState> {
     required String decisionsText,
     required String actionsText,
     required String transcriptText,
+    String pointsText = '',
   }) async {
     if (state.phase != RecorderPhase.review || state.busy) return null;
     final pending = _pending;
@@ -269,6 +292,7 @@ class RecorderController extends StateNotifier<RecorderState> {
         meetingId: id,
         summary: summary.trim().isEmpty ? null : summary.trim(),
         keyDecisions: decisions,
+        keyPoints: _lines(pointsText),
         topics: [state.template.label],
       ),
       transcript: transcript,
@@ -384,6 +408,8 @@ class RecorderController extends StateNotifier<RecorderState> {
       transcribing: path != null,
       draft: const [],
       clearTranscriptNotice: true,
+      clearNoteDraft: true,
+      clearDraftNotice: true,
       error: error,
       clearError: error == null,
     );
@@ -397,12 +423,22 @@ class RecorderController extends StateNotifier<RecorderState> {
     pending.result = result;
     if (!mounted || pending.discarded) return;
     if (identical(_pending, pending) && state.phase == RecorderPhase.review) {
-      state = state.copyWith(
-        transcribing: false,
-        draft: result.lines,
-        transcriptNotice: result.notice,
-        clearTranscriptNotice: result.notice == null,
-      );
+      final noteDraft = result.lines.isEmpty
+          ? null
+          : await _drafter.draft(state.template, [
+              for (final line in result.lines) line.text,
+            ]);
+      if (!mounted || pending.discarded) return;
+      if (identical(_pending, pending) && state.phase == RecorderPhase.review) {
+        state = state.copyWith(
+          transcribing: false,
+          draft: result.lines,
+          transcriptNotice: result.notice,
+          clearTranscriptNotice: result.notice == null,
+          noteDraft: noteDraft,
+          clearDraftNotice: true,
+        );
+      }
     }
     if (pending.keptId != null && !pending.applied) {
       await _applyTranscript(pending);
@@ -432,6 +468,36 @@ class RecorderController extends StateNotifier<RecorderState> {
     }
   }
 
+  /// Fills the shape from [lines] on this device. Does not construct a
+  /// network drafter.
+  Future<void> draftOnDevice(List<String> lines) async {
+    if (state.phase != RecorderPhase.review) return;
+    final draft = await _drafter.draft(state.template, lines);
+    if (!mounted || state.phase != RecorderPhase.review) return;
+    state = state.copyWith(noteDraft: draft, clearDraftNotice: true);
+  }
+
+  /// Constructs the network drafter and runs it. Until this is called, that
+  /// drafter does not exist.
+  Future<void> draftWithNetwork(List<String> lines) async {
+    if (state.phase != RecorderPhase.review || state.busy) return;
+    final drafter = _networkDrafter();
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final draft = await drafter.draft(state.template, lines);
+      if (!mounted) return;
+      state = state.copyWith(
+        busy: false,
+        noteDraft: draft,
+        draftNotice: draft.notice,
+        clearDraftNotice: draft.notice == null,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      state = state.copyWith(busy: false, draftNotice: NoteDraft.nothingSent);
+    }
+  }
+
   void _onTick() {
     if (state.phase != RecorderPhase.recording) return;
     if (!_recorder.isCapturing) return;
@@ -457,6 +523,10 @@ final recordingPathProvider = Provider<RecordingPathProvider>((ref) {
 final transcriberProvider = Provider<Transcriber>((ref) {
   return OnDeviceTranscriber();
 });
+
+NoteDrafter _unavailableNetworkDrafter() {
+  return const NetworkNoteDrafter(send: unavailableNetworkDraft);
+}
 
 final recorderControllerProvider =
     StateNotifierProvider<RecorderController, RecorderState>((ref) {
