@@ -9,7 +9,9 @@ live in the [root README](../README.md) and the [plan](../plan.md).
 > quotes a line from text you kept. The kept note is in a local SQLite
 > database, and the audio file stays on disk. After you stop, transcription
 > runs on the device. This build has no speech model yet, so the note says so
-> and keeps the audio. Upload and conferencing are still ahead.
+> and keeps the audio. The note shape then fills from lines that name its
+> fields, and you can edit those fields before Keep. Upload and conferencing
+> are still ahead.
 
 ---
 
@@ -282,8 +284,9 @@ dependencies are mocked/faked — no real Supabase credentials are required.
 - Conferencing is still a route placeholder.
 - Automatic transcription runs on the device after you stop. This build has
   no speech model, so the saved note says the device cannot transcribe on its
-  own yet and the audio file stays. Ask searches summary, decisions, actions,
-  and transcript lines, including a line you edited.
+  own yet and the audio file stays. The note shape fills on the device when
+  a transcript line names a field. Ask searches summary, decisions, points,
+  actions, and transcript lines, including a line you edited.
 - Notes kept from the phone recorder live in SQLite, and the audio file stays
   on disk. Cloud meeting history is still the Supabase list, and those records
   show placeholder notes until processing is connected.
