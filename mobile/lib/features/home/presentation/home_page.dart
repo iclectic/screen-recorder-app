@@ -57,8 +57,10 @@ class _HomePageState extends ConsumerState<HomePage> {
             const _PrimaryActions(),
             const SizedBox(height: 20),
             const MemoryHomeSection(),
-            const SizedBox(height: 28),
-            _RecentMeetings(state: meetingsState),
+            if (meetingsState.status != ListStatus.empty) ...[
+              const SizedBox(height: 28),
+              _RecentMeetings(state: meetingsState),
+            ],
           ],
         ),
       ),

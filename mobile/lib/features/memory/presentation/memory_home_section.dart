@@ -16,35 +16,45 @@ class MemoryHomeSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final meetings = ref.watch(meetingMemoryProvider);
     final brief = buildMeetingBrief(meetings);
+    if (meetings.isEmpty) {
+      return Text(
+        'Nothing is kept on this device yet.',
+        style: Theme.of(context).textTheme.bodyLarge,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PrepareCard(brief: brief, hasMeetings: meetings.isNotEmpty),
-        if (meetings.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          MeetingAskBox(meetings: meetings, label: 'Ask your meetings'),
-          const SizedBox(height: 24),
-          Text(
-            'On this device',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          for (final meeting in meetings) _DeviceTile(meeting: meeting),
-        ],
+        _PrepareCard(brief: brief),
+        const SizedBox(height: 24),
+        MeetingAskBox(meetings: meetings, label: 'Ask your meetings'),
+        const SizedBox(height: 24),
+        Text(
+          'On this device',
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        for (final meeting in meetings) _DeviceTile(meeting: meeting),
       ],
     );
   }
 }
 
 class _PrepareCard extends StatelessWidget {
-  const _PrepareCard({required this.brief, required this.hasMeetings});
+  const _PrepareCard({required this.brief});
 
   final MeetingBrief brief;
-  final bool hasMeetings;
 
   @override
   Widget build(BuildContext context) {
+    if (brief.isEmpty) {
+      return Text(
+        'Nothing open from the notes on this device.',
+        style: Theme.of(context).textTheme.bodyLarge,
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -57,39 +67,50 @@ class _PrepareCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              hasMeetings ? 'Before you go in' : 'Walk in prepared',
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              'Before you go in',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 8),
-            if (!hasMeetings || brief.isEmpty)
+            if (brief.openActions.isNotEmpty) ...[
+              const SizedBox(height: 8),
               Text(
-                'Record a conversation and Nimiteim keeps the decisions and '
-                'open actions here, on this device. Nothing is uploaded.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              )
-            else ...[
-              if (brief.openActions.isNotEmpty) ...[
-                Text(
-                  'Open actions',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 4),
-                for (final action in brief.openActions) Text('· $action'),
-              ],
-              if (brief.recentDecisions.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'Recent decisions',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 4),
-                for (final decision in brief.recentDecisions)
-                  Text('· $decision'),
-              ],
+                'Open actions',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              for (final action in brief.openActions)
+                _BriefLineTile(line: action),
+            ],
+            if (brief.recentDecisions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Recent decisions',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              for (final decision in brief.recentDecisions)
+                _BriefLineTile(line: decision),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _BriefLineTile extends StatelessWidget {
+  const _BriefLineTile({required this.line});
+
+  final BriefLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => context.go(NimiteimRoutes.meetingDetailFor(line.meetingId)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text('· ${line.text} · ${line.meetingTitle}'),
       ),
     );
   }

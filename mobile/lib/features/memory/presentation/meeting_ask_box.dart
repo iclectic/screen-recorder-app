@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/intelligence/captured_meeting.dart';
 import '../../../core/intelligence/meeting_ask.dart';
 
@@ -44,8 +46,9 @@ class _MeetingAskBoxState extends State<MeetingAskBox> {
       children: [
         Text(
           widget.label,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -67,11 +70,21 @@ class _MeetingAskBoxState extends State<MeetingAskBox> {
           if (_hits.isEmpty)
             Text(
               'No matching lines in what you kept on this device.',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             )
           else
-            for (final hit in _hits) _HitTile(hit: hit),
+            for (final hit in _hits)
+              _HitTile(
+                hit: hit,
+                onTap: () => context.go(
+                  NimiteimRoutes.meetingDetailFor(
+                    hit.meetingId,
+                    segmentId: hit.segmentId,
+                  ),
+                ),
+              ),
         ],
       ],
     );
@@ -79,33 +92,37 @@ class _MeetingAskBoxState extends State<MeetingAskBox> {
 }
 
 class _HitTile extends StatelessWidget {
-  const _HitTile({required this.hit});
+  const _HitTile({required this.hit, required this.onTap});
 
   final MeetingAskHit hit;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(12),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${hit.source} · ${hit.meetingTitle}',
-                style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 4),
-              Text(hit.quote),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hit.citation,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(hit.quote),
+              ],
+            ),
           ),
         ),
       ),

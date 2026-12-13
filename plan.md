@@ -171,6 +171,8 @@ Jamie’s notes appear in seconds because speech becomes text. Ours do that with
 
 ## Step 5 — Ask and the brief cite the meeting
 
+- [x] Done in the app. An Ask hit names the meeting, quotes the line, and carries the start time when the line is from the transcript. Tapping it opens that meeting on that line. A miss is one honest sentence. The brief lists only open actions and decisions, and each line names its meeting. Home with nothing kept is one sentence and Record.
+
 **Build**
 
 1. An Ask hit carries the meeting id, the title, the quote, and the segment start time.
@@ -368,4 +370,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 5 — Ask and the brief cite the meeting.**
+The next step is **Step 6 — The desktop makes the same note.**

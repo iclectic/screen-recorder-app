@@ -8,14 +8,40 @@ class MeetingAskHit {
     required this.meetingTitle,
     required this.quote,
     required this.source,
+    this.startMs,
+    this.segmentId,
   });
 
   final String meetingId;
   final String meetingTitle;
   final String quote;
 
-  /// Speaker label, or Summary / Decision / Action.
+  /// Speaker label, or Summary / Decision / Action / Point.
   final String source;
+
+  /// Start of the quoted transcript line, when the hit is a transcript line.
+  final int? startMs;
+
+  /// Id of that transcript line, so the meeting screen can scroll to it.
+  final String? segmentId;
+
+  /// `MM:SS` or `H:MM:SS`. Empty when this hit is not a timed line.
+  String get formattedStart {
+    final ms = startMs;
+    if (ms == null || ms < 0) return '';
+    final totalSeconds = ms ~/ 1000;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
+  }
+
+  String get citation {
+    final time = formattedStart;
+    return [source, meetingTitle, if (time.isNotEmpty) time].join(' · ');
+  }
 }
 
 const _stopWords = {
@@ -63,7 +89,12 @@ List<MeetingAskHit> askMeetings(
 
   final scored = <_ScoredHit>[];
   for (final meeting in meetings) {
-    void consider(String quote, String source) {
+    void consider(
+      String quote,
+      String source, {
+      int? startMs,
+      String? segmentId,
+    }) {
       final text = quote.trim();
       if (text.isEmpty) return;
       final score = _score(text, terms);
@@ -76,6 +107,8 @@ List<MeetingAskHit> askMeetings(
             meetingTitle: meeting.title,
             quote: text,
             source: source,
+            startMs: startMs,
+            segmentId: segmentId,
           ),
         ),
       );
@@ -98,6 +131,8 @@ List<MeetingAskHit> askMeetings(
         segment.speakerLabel?.trim().isNotEmpty == true
             ? segment.speakerLabel!.trim()
             : 'Transcript',
+        startMs: segment.startMs,
+        segmentId: segment.id,
       );
     }
   }
