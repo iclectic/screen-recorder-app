@@ -286,7 +286,8 @@ dependencies are mocked/faked — no real Supabase credentials are required.
   no speech model, so the saved note says the device cannot transcribe on its
   own yet and the audio file stays. The note shape fills on the device when
   a transcript line names a field. Ask searches summary, decisions, points,
-  actions, and transcript lines, including a line you edited.
+  actions, and transcript lines, including a line you edited. A hit names
+  the meeting and opens that line.
 - Notes kept from the phone recorder live in SQLite, and the audio file stays
   on disk. Cloud meeting history is still the Supabase list, and those records
   show placeholder notes until processing is connected.

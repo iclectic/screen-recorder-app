@@ -73,8 +73,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: NimiteimRoutes.meetingDetail,
-            builder: (context, state) =>
-                MeetingDetailPage(meetingId: state.pathParameters['id']!),
+            builder: (context, state) => MeetingDetailPage(
+              meetingId: state.pathParameters['id']!,
+              segmentId: state.uri.queryParameters['line'],
+            ),
           ),
           GoRoute(
             path: NimiteimRoutes.settings,

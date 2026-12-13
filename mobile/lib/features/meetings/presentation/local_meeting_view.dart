@@ -11,33 +11,86 @@ import '../../memory/application/meeting_memory.dart';
 import '../../memory/presentation/meeting_ask_box.dart';
 
 /// Detail for a conversation that was kept on this device.
-class LocalMeetingView extends ConsumerWidget {
-  const LocalMeetingView({super.key, required this.meeting});
+class LocalMeetingView extends ConsumerStatefulWidget {
+  const LocalMeetingView({super.key, required this.meeting, this.segmentId});
 
   final CapturedMeeting meeting;
 
+  /// Transcript line to reveal, when the person opened this meeting from Ask.
+  final String? segmentId;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DefaultTabController(
+  ConsumerState<LocalMeetingView> createState() => _LocalMeetingViewState();
+}
+
+class _LocalMeetingViewState extends ConsumerState<LocalMeetingView>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+  final _quotedLine = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(
       length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Meeting'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Summary'),
-              Tab(text: 'Transcript'),
-              Tab(text: 'Actions'),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _Summary(meeting: meeting),
-            _Transcript(meeting: meeting, ref: ref),
-            _Actions(meeting: meeting),
+      vsync: this,
+      initialIndex: widget.segmentId == null ? 0 : 1,
+    );
+    if (widget.segmentId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+  }
+
+  void _reveal({int attempt = 0}) {
+    final target = _quotedLine.currentContext;
+    if (target == null) {
+      if (attempt < 4) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _reveal(attempt: attempt + 1),
+        );
+      }
+      return;
+    }
+    Scrollable.ensureVisible(
+      target,
+      alignment: 0.1,
+      duration: const Duration(milliseconds: 200),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final meeting = widget.meeting;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Meeting'),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: const [
+            Tab(text: 'Summary'),
+            Tab(text: 'Transcript'),
+            Tab(text: 'Actions'),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabs,
+        children: [
+          _Summary(meeting: meeting),
+          _Transcript(
+            meeting: meeting,
+            ref: ref,
+            segmentId: widget.segmentId,
+            quotedLine: _quotedLine,
+          ),
+          _Actions(meeting: meeting),
+        ],
       ),
     );
   }
@@ -118,10 +171,17 @@ class _Summary extends StatelessWidget {
 }
 
 class _Transcript extends StatelessWidget {
-  const _Transcript({required this.meeting, required this.ref});
+  const _Transcript({
+    required this.meeting,
+    required this.ref,
+    required this.segmentId,
+    required this.quotedLine,
+  });
 
   final CapturedMeeting meeting;
   final WidgetRef ref;
+  final String? segmentId;
+  final GlobalKey quotedLine;
 
   @override
   Widget build(BuildContext context) {
@@ -136,28 +196,34 @@ class _Transcript extends StatelessWidget {
                 'can quote them.',
       );
     }
-    return ListView.separated(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      itemCount: meeting.transcript.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final segment = meeting.transcript[index];
-        return _EditableLine(
-          key: ValueKey(segment.id),
-          segment: segment,
-          onCommit: (text) {
-            final lines = [
-              for (final line in meeting.transcript)
-                if (line.id == segment.id) line.copyWith(text: text) else line,
-            ];
-            unawaited(
-              ref
-                  .read(meetingMemoryProvider.notifier)
-                  .updateTranscript(meeting.id, transcript: lines),
-            );
-          },
-        );
-      },
+      child: Column(
+        children: [
+          for (final segment in meeting.transcript) ...[
+            _EditableLine(
+              key: segment.id == segmentId ? quotedLine : ValueKey(segment.id),
+              segment: segment,
+              highlighted: segment.id == segmentId,
+              onCommit: (text) {
+                final lines = [
+                  for (final line in meeting.transcript)
+                    if (line.id == segment.id)
+                      line.copyWith(text: text)
+                    else
+                      line,
+                ];
+                unawaited(
+                  ref
+                      .read(meetingMemoryProvider.notifier)
+                      .updateTranscript(meeting.id, transcript: lines),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -167,10 +233,12 @@ class _EditableLine extends StatefulWidget {
     super.key,
     required this.segment,
     required this.onCommit,
+    this.highlighted = false,
   });
 
   final TranscriptSegment segment;
   final ValueChanged<String> onCommit;
+  final bool highlighted;
 
   @override
   State<_EditableLine> createState() => _EditableLineState();
@@ -205,25 +273,37 @@ class _EditableLineState extends State<_EditableLine> {
   @override
   Widget build(BuildContext context) {
     final speaker = widget.segment.speakerLabel;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (speaker != null && speaker.isNotEmpty)
-          Text(
-            speaker,
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        TextField(
-          controller: _text,
-          minLines: 1,
-          maxLines: 4,
-          onEditingComplete: _commit,
-          onTapOutside: (_) => _commit(),
-          decoration: const InputDecoration(border: InputBorder.none),
+    final time = widget.segment.formattedStart;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: widget.highlighted
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : null,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(widget.highlighted ? 8 : 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (speaker != null && speaker.isNotEmpty)
+              Text(
+                time.isEmpty ? speaker : '$speaker · $time',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            TextField(
+              controller: _text,
+              minLines: 1,
+              maxLines: 4,
+              onEditingComplete: _commit,
+              onTapOutside: (_) => _commit(),
+              decoration: const InputDecoration(border: InputBorder.none),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

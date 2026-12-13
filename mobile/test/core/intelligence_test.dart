@@ -69,9 +69,17 @@ void main() {
       ),
     ]);
 
-    expect(brief.openActions, ['Ship the proposal', 'Send the older recap']);
-    expect(brief.recentDecisions.first, 'Price stays at the pilot rate');
-    expect(brief.recentDecisions, isNot(contains('')));
+    expect(brief.openActions.map((line) => line.text), [
+      'Ship the proposal',
+      'Send the older recap',
+    ]);
+    expect(brief.openActions.first.meetingId, 'newer');
+    expect(
+      brief.openActions.map((line) => line.text),
+      isNot(contains('Already done')),
+    );
+    expect(brief.recentDecisions.first.text, 'Price stays at the pilot rate');
+    expect(brief.recentDecisions.first.meetingTitle, 'Weekly');
   });
 
   test('ask quotes the speaker line and ignores empty questions', () {
@@ -88,6 +96,7 @@ void main() {
             meetingId: 'm1',
             speakerLabel: 'Ada',
             text: 'We should ship the proposal on Friday.',
+            startMs: 90000,
           ),
         ],
       ),
@@ -99,7 +108,11 @@ void main() {
     expect(hits, isNotEmpty);
     expect(hits.first.source, 'Ada');
     expect(hits.first.quote, contains('proposal'));
+    expect(hits.first.meetingId, 'm1');
     expect(hits.first.meetingTitle, 'Client call');
+    expect(hits.first.startMs, 90000);
+    expect(hits.first.formattedStart, '01:30');
+    expect(hits.first.segmentId, 's1');
   });
 
   test('ask can find a decision when there is no transcript', () {
@@ -113,5 +126,16 @@ void main() {
 
     expect(hits.single.source, 'Decision');
     expect(hits.single.quote, 'Keep the pilot price');
+    expect(hits.single.startMs, isNull);
+    expect(
+      askMeetings([
+        meeting(
+          id: 'm1',
+          at: DateTime(2026, 3, 2),
+          decisions: ['Keep the pilot price'],
+        ),
+      ], 'unrelated glacier'),
+      isEmpty,
+    );
   });
 }

@@ -51,8 +51,8 @@ The two clients do not yet share one meeting record. The phone is where the note
 | Pause, resume, stop | Yes |
 | Note shapes: general, standup, client call, interview, 1:1, decisions | Yes |
 | Audio file stays in app storage | Yes |
-| Brief of open actions and recent decisions | Yes, for notes kept in this session |
-| Ask across those notes, with a quote | Yes. It searches text. It does not call a model |
+| Brief of open actions and recent decisions | Yes. Each line names the meeting it came from. Completed actions stay off the brief |
+| Ask across those notes, with a quote | Yes. It searches text, cites the meeting, and opens that line. It does not call a model |
 | Notes still there after you force-quit | Yes. The note is in a local database, and the audio file stays with it |
 | Automatic transcript | On the device, after you stop. This build has no speech model, so the note says so and keeps the audio. When a model is present, the lines are labeled Speaker and you can edit them |
 | Note shape fills in | On the device, from lines that name the shape's fields. You can edit every field before Keep. A network draft is a separate button, and this build sends nothing |
@@ -223,4 +223,4 @@ The plan's release section is the list a build has to pass before it is called d
 
 ## Status
 
-Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. After you stop, it transcribes on the device and fills the note shape from lines that name each field. You can edit those fields before Keep. This build has no speech model yet, and it does not send a transcript anywhere. The next build is Ask citing the meeting and the time. The order and the exit test for each step are in [plan.md](plan.md).
+Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. Ask cites the meeting and, for a transcript line, the time, and opens that line. After you stop, it transcribes on the device and fills the note shape from lines that name each field. This build has no speech model yet, and it does not send a transcript anywhere. The next build is the same note on the desktop. The order and the exit test for each step are in [plan.md](plan.md).

@@ -15,9 +15,12 @@ import 'local_meeting_view.dart';
 /// actions. A cloud meeting still shows the processing shell until transcription
 /// is connected.
 class MeetingDetailPage extends ConsumerWidget {
-  const MeetingDetailPage({super.key, required this.meetingId});
+  const MeetingDetailPage({super.key, required this.meetingId, this.segmentId});
 
   final String meetingId;
+
+  /// Transcript line to open, when Ask sent the person here.
+  final String? segmentId;
 
   CapturedMeeting? _captured(List<CapturedMeeting> meetings) {
     for (final meeting in meetings) {
@@ -30,7 +33,7 @@ class MeetingDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final captured = _captured(ref.watch(meetingMemoryProvider));
     if (captured != null) {
-      return LocalMeetingView(meeting: captured);
+      return LocalMeetingView(meeting: captured, segmentId: segmentId);
     }
 
     final meetingAsync = ref.watch(meetingByIdProvider(meetingId));
@@ -81,8 +84,9 @@ class _MeetingHeader extends StatelessWidget {
         children: [
           Text(
             meeting.title,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
@@ -236,8 +240,9 @@ class _PlaceholderSection extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(

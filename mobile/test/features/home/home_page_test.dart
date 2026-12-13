@@ -41,7 +41,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No meetings yet.'), findsOneWidget);
+    expect(find.text('Nothing is kept on this device yet.'), findsOneWidget);
+    expect(find.text('Record Conversation'), findsOneWidget);
+    expect(find.text('Recent Meetings'), findsNothing);
+    expect(find.text('No meetings yet.'), findsNothing);
+    expect(find.text('Open actions'), findsNothing);
+    expect(find.text('Before you go in'), findsNothing);
   });
 
   testWidgets('HomePage lists recent meetings', (tester) async {

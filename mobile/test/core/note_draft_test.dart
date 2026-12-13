@@ -134,7 +134,11 @@ void main() {
       ],
     );
     final brief = buildMeetingBrief([meeting]);
-    expect(brief.openActions, ['the design review', 'Ben sends the notes']);
+    expect(brief.openActions.map((line) => line.text), [
+      'the design review',
+      'Ben sends the notes',
+    ]);
+    expect(brief.openActions.first.meetingTitle, 'Standup');
     final hits = askMeetings([meeting], 'design review');
     expect(hits.single.quote, 'the design review');
   });

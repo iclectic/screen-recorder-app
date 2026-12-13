@@ -13,6 +13,10 @@ class NimiteimRoutes {
   static const String conferenceRoom = '/conference/:id';
   static const String settings = '/settings';
 
-  static String meetingDetailFor(String id) => '/meetings/$id';
+  static String meetingDetailFor(String id, {String? segmentId}) {
+    if (segmentId == null || segmentId.isEmpty) return '/meetings/$id';
+    return '/meetings/$id?line=${Uri.encodeQueryComponent(segmentId)}';
+  }
+
   static String conferenceRoomFor(String id) => '/conference/$id';
 }
