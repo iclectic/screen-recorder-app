@@ -37,12 +37,12 @@ The git repository is still named `screen-recorder-app`. The product name, in th
   <tr>
     <td></td>
     <td>
-      <strong>On the computer.</strong> The Electron app can capture a window and its audio, after consent, so a Zoom, Meet, or Teams call can be recorded without another participant joining.
+      <strong>On the computer.</strong> The Electron app records a window you select, writes the file on that computer, and lets you keep the note and ask it. Nothing joins the call.
     </td>
   </tr>
 </table>
 
-The two clients do not yet share one meeting record. The phone is where the note, the brief, and Ask live. The desktop app is the capture prototype. The [plan](plan.md) is the ordered build.
+The two clients do not yet share one meeting record. The phone keeps the note in SQLite. The desktop keeps its own note beside the recording file. The [plan](plan.md) is the ordered build.
 
 | | Today |
 | --- | --- |
@@ -157,7 +157,7 @@ npm install
 npm start
 ```
 
-`npm run build` produces the production bundle. The main process is `src/main.ts`. The React UI is `src/renderer/`. Tokens go through the OS keychain (`keytar`), not a text file.
+`npm run build` produces the production bundle. `npm run test:desktop` checks that a kept recording can be asked and the answer is a quote. The main process is `src/main.ts`. The React UI is `src/renderer/`. A recording is written under the app data folder before anything else happens. This build has no speech model, so the review screen says so and keeps the file. Tokens go through the OS keychain (`keytar`), not a text file.
 
 ---
 
@@ -223,4 +223,4 @@ The plan's release section is the list a build has to pass before it is called d
 
 ## Status
 
-Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. Ask cites the meeting and, for a transcript line, the time, and opens that line. After you stop, it transcribes on the device and fills the note shape from lines that name each field. This build has no speech model yet, and it does not send a transcript anywhere. The next build is the same note on the desktop. The order and the exit test for each step are in [plan.md](plan.md).
+Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. Ask cites the meeting and, for a transcript line, the time, and opens that line. The desktop app now keeps the same kind of note for a window you select, and Ask on that computer answers with a quote. This build has no speech model yet, and it does not send a transcript anywhere. The next build is the hour before the meeting. The order and the exit test for each step are in [plan.md](plan.md).

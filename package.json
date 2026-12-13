@@ -7,7 +7,8 @@
     "build": "webpack --mode production",
     "dev": "webpack serve --mode development --hot & electron .",
     "prepare": "husky install",
-    "postbuild": "copy src\\preload.js dist\\preload.js"
+    "postbuild": "node -e \"require('fs').copyFileSync('src/preload.js','dist/preload.js')\"",
+    "test:desktop": "tsc -p tsconfig.desktop.json --outDir /tmp/nimiteim-desktop && node --test /tmp/nimiteim-desktop/desktop_note.test.js"
   },
   "keywords": [],
   "author": "",

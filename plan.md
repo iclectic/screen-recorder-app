@@ -190,7 +190,9 @@ Jamie’s notes appear in seconds because speech becomes text. Ours do that with
 
 ## Step 6 — The desktop makes the same note
 
-Jamie on a laptop records Zoom, Meet, Teams, or any other call, and the participant list does not gain a bot. Our Electron app can already capture a window. It does not yet produce a `CapturedMeeting`.
+- [x] Done in the app. A window you select is recorded on this computer. The states are idle, recording, paused, review, kept, discarded, and failed. The file is written locally, the note uses the same drafter and the same on-device transcriber, and Ask returns a quote. Nothing joins the call.
+
+Jamie on a laptop records Zoom, Meet, Teams, or any other call, and the participant list does not gain a bot. Our Electron app can already capture a window. It now keeps a note from that capture.
 
 **Build**
 
@@ -370,4 +372,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 6 — The desktop makes the same note.**
+The next step is **Step 7 — The hour before the meeting.**
