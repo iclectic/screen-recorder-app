@@ -60,14 +60,14 @@ Honest inventory, so the plan starts from the code.
 **Desktop (`src/`)**
 
 - Electron window titled Nimiteim.
-- Consent, then `getDisplayMedia` for a window or screen, with optional audio.
-- Pause and resume through `MediaRecorder`. A visible recording state.
-- Chunked upload prototype and keychain token storage.
-- It does not yet produce the phone's note, brief, or Ask result.
+- The person picks a window. Capture uses that window. No participant is added.
+- States: idle, recording, paused, review, kept, discarded, failed. Recording is a word on screen.
+- The audio file is written on the computer first. Keep, reopen, and Ask use that file and its note.
+- This build has no speech model. The review screen says so and keeps the file. Nothing is uploaded as part of keeping the note.
 
 **What changed with the first two steps**
 
-A kept note is stored in SQLite on the phone, and deleting the row deletes the audio file. The recorder opens the file when the take starts. An interruption, a full disk, a revoked permission, or leaving the screen stops or pauses into a state the person can see, and the partial file can still be kept. After stop, transcription runs on the device. This build has no speech model, so the note says so and keeps the audio. The note shape then fills from lines that name its fields, and Keep stores the text you left in those fields. Ask cites the meeting and the time, and opens that line. The next step is the same note on the desktop.
+A kept note is stored in SQLite on the phone, and deleting the row deletes the audio file. The recorder opens the file when the take starts. An interruption, a full disk, a revoked permission, or leaving the screen stops or pauses into a state the person can see, and the partial file can still be kept. After stop, transcription runs on the device. This build has no speech model, so the note says so and keeps the audio. The note shape then fills from lines that name its fields, and Keep stores the text you left in those fields. Ask cites the meeting and the time, and opens that line. The desktop keeps the same kind of note for a window you select, and Ask on that computer returns a quote. The next step is the hour before the meeting.
 
 ---
 

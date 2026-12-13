@@ -1,9 +1,22 @@
 import { app, BrowserWindow, ipcMain, desktopCapturer, screen } from 'electron';
 import path from 'path';
 import keytar from 'keytar';
+import { chooseCaptureSource } from './desktop/capture';
+import type { DesktopMeeting } from './desktop/note';
+import {
+  deleteRecordingFile,
+  loadMeetings,
+  saveMeetings,
+  saveRecordingFile,
+} from './desktop/store';
 
 const SERVICE = app.getName();
 let storedUsername: string | null = null;
+let pendingSourceId = '';
+
+function notesRoot(): string {
+  return path.join(app.getPath('userData'), 'nimiteim');
+}
 
 let toolbarWindow: BrowserWindow | null = null;
 
@@ -108,12 +121,19 @@ function createWindow() {
     }
   });
   
-  // Handle display media requests
-  win.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
-    console.log('Display media requested');
+  // Capture only the window the person selected. Never substitute another one.
+  win.webContents.session.setDisplayMediaRequestHandler((_request, callback) => {
     desktopCapturer.getSources({ types: ['window', 'screen'] }).then((sources) => {
-      // Return the first available source (you can modify this to show a picker)
-      callback({ video: sources[0], audio: 'loopback' });
+      const chosen = chooseCaptureSource(
+        sources.map((source) => ({ id: source.id, name: source.name })),
+        pendingSourceId,
+      );
+      const native = chosen ? sources.find((source) => source.id === chosen.id) : undefined;
+      if (!native) {
+        callback(null as unknown as Electron.Streams);
+        return;
+      }
+      callback({ video: native, audio: 'loopback' });
     });
   });
   
@@ -180,6 +200,27 @@ app.whenReady().then(() => {
         win.webContents.send('toolbar-stop');
       }
     });
+  });
+
+  ipcMain.handle('list-windows', async () => {
+    const sources = await desktopCapturer.getSources({ types: ['window', 'screen'] });
+    return sources.map((source) => ({ id: source.id, name: source.name }));
+  });
+  ipcMain.handle('prepare-capture', (_event, sourceId: string) => {
+    pendingSourceId = typeof sourceId === 'string' ? sourceId : '';
+    return true;
+  });
+  ipcMain.handle('save-recording', (_event, id: string, data: Uint8Array) => {
+    return saveRecordingFile(notesRoot(), id, Buffer.from(data));
+  });
+  ipcMain.handle('load-meetings', () => loadMeetings(notesRoot()));
+  ipcMain.handle('save-meetings', (_event, meetings: DesktopMeeting[]) => {
+    saveMeetings(notesRoot(), Array.isArray(meetings) ? meetings : []);
+    return true;
+  });
+  ipcMain.handle('delete-recording', (_event, filePath: string) => {
+    deleteRecordingFile(notesRoot(), filePath);
+    return true;
   });
 
   // IPC for secure token storage

@@ -43,10 +43,7 @@ const ActiveRecording: React.FC<ActiveRecordingProps> = ({ stream, onStop, onCan
     const recorder = new MediaRecorder(stream, { mimeType: selectedFormat });
     mediaRecorderRef.current = recorder;
     recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) {
-        chunksRef.current.push(e.data);
-        setChunks((prev) => [...prev, e.data]);
-      }
+      if (e.data.size > 0) chunksRef.current.push(e.data);
     };
     recorder.onstop = () => {
       if (timerRef.current) clearInterval(timerRef.current);

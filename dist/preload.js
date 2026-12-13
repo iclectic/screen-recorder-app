@@ -9,3 +9,12 @@ contextBridge.exposeInMainWorld('electron', {
   }
 });
 
+contextBridge.exposeInMainWorld('nimiteim', {
+  listWindows: () => ipcRenderer.invoke('list-windows'),
+  prepareCapture: (sourceId) => ipcRenderer.invoke('prepare-capture', sourceId),
+  saveRecording: (id, bytes) => ipcRenderer.invoke('save-recording', id, bytes),
+  loadMeetings: () => ipcRenderer.invoke('load-meetings'),
+  saveMeetings: (meetings) => ipcRenderer.invoke('save-meetings', meetings),
+  deleteRecording: (filePath) => ipcRenderer.invoke('delete-recording', filePath),
+});
+
