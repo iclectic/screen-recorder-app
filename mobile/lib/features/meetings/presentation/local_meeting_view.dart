@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/meeting_ask.dart';
+import '../../../core/intelligence/replay.dart';
 import '../../../core/intelligence/speaker_names.dart';
 import '../../../core/models/transcript_segment.dart';
 import '../data/local_clip_player.dart';
+import '../data/meeting_replay.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../memory/application/meeting_memory.dart';
@@ -40,7 +43,38 @@ class _LocalMeetingViewState extends ConsumerState<LocalMeetingView>
       initialIndex: widget.segmentId == null ? 0 : 1,
     );
     if (widget.segmentId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _reveal();
+        _seekToQuote(widget.segmentId);
+      });
+    }
+  }
+
+  Future<void> _seekToQuote(String? segmentId) async {
+    if (segmentId == null) return;
+    TranscriptSegment? segment;
+    for (final line in widget.meeting.transcript) {
+      if (line.id == segmentId) segment = line;
+    }
+    if (segment == null) return;
+    final cue = replayFromAskHit(
+      audioPath: widget.meeting.audioPath,
+      hit: MeetingAskHit(
+        meetingId: widget.meeting.id,
+        meetingTitle: widget.meeting.title,
+        quote: segment.text,
+        source: segment.speakerLabel?.trim().isNotEmpty == true
+            ? segment.speakerLabel!.trim()
+            : 'Transcript',
+        startMs: segment.startMs,
+        segmentId: segment.id,
+      ),
+    );
+    if (cue == null) return;
+    try {
+      await ref.read(meetingReplayProvider).playFrom(cue);
+    } catch (_) {
+      // The file stays on the device. A missing file does not upload it.
     }
   }
 
@@ -216,6 +250,9 @@ class _Transcript extends StatelessWidget {
               key: segment.id == segmentId ? quotedLine : ValueKey(segment.id),
               segment: segment,
               highlighted: segment.id == segmentId,
+              onPlay: segment.startMs == null
+                  ? null
+                  : () => _playLine(ref, meeting, segment),
               onCommit: (text) {
                 final lines = [
                   for (final line in meeting.transcript)
@@ -237,6 +274,28 @@ class _Transcript extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _playLine(
+  WidgetRef ref,
+  CapturedMeeting meeting,
+  TranscriptSegment segment,
+) async {
+  final cue = replayFromAskHit(
+    audioPath: meeting.audioPath,
+    hit: MeetingAskHit(
+      meetingId: meeting.id,
+      meetingTitle: meeting.title,
+      quote: segment.text,
+      source: 'Transcript',
+      startMs: segment.startMs,
+      segmentId: segment.id,
+    ),
+  );
+  if (cue == null) return;
+  try {
+    await ref.read(meetingReplayProvider).playFrom(cue);
+  } catch (_) {}
 }
 
 class _SpeakerHeading extends StatelessWidget {
@@ -357,11 +416,13 @@ class _EditableLine extends StatefulWidget {
     super.key,
     required this.segment,
     required this.onCommit,
+    this.onPlay,
     this.highlighted = false,
   });
 
   final TranscriptSegment segment;
   final ValueChanged<String> onCommit;
+  final VoidCallback? onPlay;
   final bool highlighted;
 
   @override
@@ -416,6 +477,14 @@ class _EditableLineState extends State<_EditableLine> {
                 style: Theme.of(
                   context,
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            if (widget.onPlay != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: widget.onPlay,
+                  child: const Text('Play from here'),
+                ),
               ),
             TextField(
               controller: _text,

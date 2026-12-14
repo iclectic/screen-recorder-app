@@ -16,6 +16,7 @@ import {
   type WatchState,
 } from '../../desktop/auto_start';
 import type { CaptureSource } from '../../desktop/capture';
+import { replayFromAskHit } from '../../desktop/replay';
 import {
   applySpeakerNames,
   clipForSpeaker,
@@ -262,6 +263,14 @@ const DesktopNotes: React.FC = () => {
     audio.ontimeupdate = () => {
       if (audio.currentTime >= stopAt) audio.pause();
     };
+    void audio.play().catch(() => undefined);
+  };
+
+  const playReplay = (audioPath: string, startMs: number | null) => {
+    const cue = replayFromAskHit(audioPath, startMs);
+    if (!cue) return;
+    const audio = new Audio(`file://${cue.audioPath}`);
+    audio.currentTime = cue.startMs / 1000;
     void audio.play().catch(() => undefined);
   };
 
@@ -552,7 +561,11 @@ const DesktopNotes: React.FC = () => {
           {hits?.map((hit) => (
             <button
               key={`${hit.meetingId}-${hit.quote}`}
-              onClick={() => setOpenId(hit.meetingId)}
+              onClick={() => {
+                setOpenId(hit.meetingId);
+                const meeting = meetings.find((item) => item.id === hit.meetingId);
+                if (meeting) playReplay(meeting.audioPath, hit.startMs);
+              }}
               style={{ ...card, display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer' }}
             >
               <div style={{ color: '#555', fontSize: 13 }}>
@@ -578,6 +591,9 @@ const DesktopNotes: React.FC = () => {
           {open && (
             <article style={card}>
               <h3 style={{ marginTop: 0 }}>{open.title}</h3>
+              <button onClick={() => playReplay(open.audioPath, 0)} style={secondaryButton}>
+                Play recording
+              </button>
               {open.transcriptNotice && <p>{open.transcriptNotice}</p>}
               {open.summary && <p>{open.summary}</p>}
               {open.transcript.length === 0 && <p>No transcript lines.</p>}
@@ -605,6 +621,14 @@ const DesktopNotes: React.FC = () => {
                 <p key={line.id}>
                   <strong>{line.speakerLabel}. </strong>
                   {line.text}
+                  {line.startMs != null && (
+                    <button
+                      onClick={() => playReplay(open.audioPath, line.startMs)}
+                      style={{ ...secondaryButton, marginLeft: 8 }}
+                    >
+                      Play from here
+                    </button>
+                  )}
                 </p>
               ))}
             </article>

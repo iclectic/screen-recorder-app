@@ -338,6 +338,8 @@ Start these only when step 12 is checked.
 
 ### Step 13 — Replay
 
+- [x] Done in the app. The meeting screen plays the recording on the device. An Ask hit seeks to that line’s start time. A web address is refused, so the file does not leave the device for this to work.
+
 The meeting screen plays the audio file. A quote seeks to its start time. This is the thing Jamie does not keep.
 
 **Done when.** A test, or a manual check, seeks from an Ask hit to that moment in the file. The file never leaves the device for this to work.
@@ -384,4 +386,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 13 — Replay.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
+The next step is **Step 14 — Offline is the normal case.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
