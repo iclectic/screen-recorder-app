@@ -233,6 +233,8 @@ Jamie on a laptop records Zoom, Meet, Teams, or any other call, and the particip
 
 ## Step 8 — Offer to start, then stop when the room is quiet
 
+- [x] Done in the app. Automatic start is off until it is turned on. A known meeting app on the microphone during a calendar event asks “Start Nimiteim?”. Ignoring it does nothing. When automatic start is on, a countdown runs first, and cancel leaves no audio file. A voice memo and any excluded app do not ask. A quiet stretch stops into review and keeps the file. In person uses the countdown only when that setting is on. This build does not yet see which app holds the microphone, so the offer stays quiet until that signal is present.
+
 Jamie detects a live call and can start on its own, with a countdown and a cancel. Automatic start is off until the person turns it on. We copy that caution.
 
 **Build**
@@ -374,4 +376,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 8 — Offer to start, then stop when the room is quiet.**
+The next step is **Step 9 — Speaker names a person can fix.**

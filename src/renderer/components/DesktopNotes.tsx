@@ -1,5 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+import {
+  acceptPrompt,
+  cancelCountdown,
+  defaultAutoStartSettings,
+  idleWatch,
+  ignorePrompt,
+  offerLabel,
+  silenceStretchSeconds,
+  tickCountdown,
+  trackSilence,
+  watchCall,
+  type AutoStartSettings,
+  type CalendarMoment,
+  type WatchState,
+} from '../../desktop/auto_start';
 import type { CaptureSource } from '../../desktop/capture';
 import {
   askMeetings,
@@ -35,6 +50,8 @@ interface NotesBridge {
   loadMeetings: () => Promise<DesktopMeeting[]>;
   saveMeetings: (meetings: DesktopMeeting[]) => Promise<boolean>;
   deleteRecording: (filePath: string) => Promise<boolean>;
+  activeMicApp: () => Promise<string | null>;
+  upcomingEvents: () => Promise<CalendarMoment[]>;
 }
 
 declare global {
@@ -56,6 +73,10 @@ const DesktopNotes: React.FC = () => {
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const savedLength = useRef<{ path: string; byteLength: number } | null>(null);
+  const [autoStart, setAutoStart] = useState<AutoStartSettings>(defaultAutoStartSettings());
+  const [excludedText, setExcludedText] = useState('');
+  const [watch, setWatch] = useState<WatchState>(idleWatch());
+  const silenceFor = useRef(0);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -198,8 +219,93 @@ const DesktopNotes: React.FC = () => {
     setHits(askMeetings(meetings, question));
   };
 
-  const open = meetings.find((meeting) => meeting.id === openId) ?? null;
   const live = session.phase === 'recording' || session.phase === 'paused';
+
+  const settings = {
+    ...autoStart,
+    excludedApps: excludedText
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0),
+  };
+
+  const startOffered = async (offered: WatchState) => {
+    const listed = (await window.nimiteim?.listWindows()) ?? [];
+    const app = offered.appName?.toLowerCase() ?? '';
+    const match = app ? listed.find((source) => source.name.toLowerCase().includes(app)) : undefined;
+    if (!match) {
+      setWindowError('The meeting window is not open, so nothing was recorded.');
+      setWatch(idleWatch());
+      return;
+    }
+    await begin(match);
+    setWatch(idleWatch());
+  };
+
+  useEffect(() => {
+    if (live || session.phase === 'review' || watch.phase === 'prompt' || watch.phase === 'countdown') {
+      return;
+    }
+    let cancel = false;
+    const look = async () => {
+      const micApp = (await window.nimiteim?.activeMicApp()) ?? null;
+      const events = (await window.nimiteim?.upcomingEvents()) ?? [];
+      if (cancel) return;
+      const event = events[0] ?? null;
+      setWatch(watchCall(settings, { micApp, event, now: Date.now() }));
+    };
+    void look();
+    const timer = window.setInterval(() => void look(), 4000);
+    return () => {
+      cancel = true;
+      window.clearInterval(timer);
+    };
+  }, [live, session.phase, watch.phase, autoStart, excludedText]);
+
+  useEffect(() => {
+    if (watch.phase !== 'countdown') return;
+    const timer = window.setInterval(() => {
+      setWatch((current) => tickCountdown(current));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [watch.phase]);
+
+  useEffect(() => {
+    if (watch.phase !== 'recording') return;
+    void startOffered(watch);
+  }, [watch.phase]);
+
+  useEffect(() => {
+    if (session.phase !== 'recording') {
+      silenceFor.current = 0;
+      return;
+    }
+    const stream = streamRef.current;
+    const track = stream?.getAudioTracks()[0];
+    if (!stream || !track) return;
+    const context = new AudioContext();
+    const source = context.createMediaStreamSource(new MediaStream([track]));
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    const timer = window.setInterval(() => {
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const value of data) sum += Math.abs(value - 128);
+      silenceFor.current = trackSilence(silenceFor.current, sum / data.length, 3, 1);
+      if (silenceFor.current >= silenceStretchSeconds) {
+        silenceFor.current = 0;
+        stop();
+      }
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      void context.close();
+    };
+  }, [session.phase]);
+
+  const open = meetings.find((meeting) => meeting.id === openId) ?? null;
   const specs = fieldsFor(session.template);
 
   return (
@@ -208,6 +314,64 @@ const DesktopNotes: React.FC = () => {
       <p style={{ marginTop: 0, color: '#444' }}>
         Record a window you already have open. The note stays on this computer. Nothing joins the call.
       </p>
+      <section style={{ marginBottom: 20 }}>
+        <label style={{ display: 'block', marginBottom: 8 }}>
+          <input
+            type="checkbox"
+            checked={autoStart.automatic}
+            onChange={(event) => setAutoStart({ ...autoStart, automatic: event.target.checked })}
+          />{' '}
+          Automatic start
+        </label>
+        <label style={{ display: 'block', marginBottom: 8 }}>
+          <input
+            type="checkbox"
+            checked={autoStart.inPerson}
+            onChange={(event) => setAutoStart({ ...autoStart, inPerson: event.target.checked })}
+          />{' '}
+          Also in person, when a calendar event is starting
+        </label>
+        <label>
+          Apps that never start a recording
+          <input
+            value={excludedText}
+            onChange={(event) => setExcludedText(event.target.value)}
+            placeholder="Zoom, Voice Memos"
+            style={field}
+          />
+        </label>
+        <p style={{ color: '#555', marginTop: 0 }}>
+          Automatic start is off until you turn it on. A countdown runs before any audio is kept.
+          This build does not yet see which app holds the microphone, so the offer stays quiet until that signal is present.
+        </p>
+      </section>
+      {watch.phase === 'prompt' && !live && session.phase !== 'review' && (
+        <section style={card}>
+          <p style={{ fontWeight: 700, marginTop: 0 }}>{offerLabel}</p>
+          <p>
+            {watch.appName} has the microphone
+            {watch.eventTitle ? ` during ${watch.eventTitle}` : ''}.
+          </p>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => void startOffered(acceptPrompt(watch))} style={primaryButton}>
+              Start
+            </button>
+            <button onClick={() => setWatch(ignorePrompt(watch))} style={secondaryButton}>
+              Not now
+            </button>
+          </div>
+        </section>
+      )}
+      {watch.phase === 'countdown' && !live && session.phase !== 'review' && (
+        <section style={card}>
+          <p style={{ fontWeight: 700, marginTop: 0 }}>
+            Starting in {watch.countdownRemaining}
+          </p>
+          <button onClick={() => setWatch(cancelCountdown(watch))} style={secondaryButton}>
+            Cancel
+          </button>
+        </section>
+      )}
 
       {session.phase === 'failed' && session.error && (
         <p style={{ color: '#8a1f1f' }}>{session.error}</p>

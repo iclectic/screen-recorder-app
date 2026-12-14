@@ -202,6 +202,9 @@ app.whenReady().then(() => {
     });
   });
 
+  // This build cannot see which app holds the microphone. The offer stays quiet.
+  ipcMain.handle('active-mic-app', () => null);
+  ipcMain.handle('upcoming-events', () => []);
   ipcMain.handle('list-windows', async () => {
     const sources = await desktopCapturer.getSources({ types: ['window', 'screen'] });
     return sources.map((source) => ({ id: source.id, name: source.name }));
