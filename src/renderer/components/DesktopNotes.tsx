@@ -18,6 +18,7 @@ import {
 import type { CaptureSource } from '../../desktop/capture';
 import { renderMeetingMarkdown } from '../../desktop/markdown';
 import { replayFromAskHit } from '../../desktop/replay';
+import { previewWorkflow, runWorkflow } from '../../desktop/workflow';
 import {
   applySpeakerNames,
   clipForSpeaker,
@@ -79,6 +80,8 @@ const DesktopNotes: React.FC = () => {
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
   const [windowError, setWindowError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [workflow, setWorkflow] = useState<ReturnType<typeof previewWorkflow> | null>(null);
+  const [workflowNotice, setWorkflowNotice] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [hits, setHits] = useState<AskHit[] | null>(null);
   const sessionRef = useRef(session);
@@ -94,6 +97,11 @@ const DesktopNotes: React.FC = () => {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+
+  useEffect(() => {
+    setWorkflow(null);
+    setWorkflowNotice(null);
+  }, [openId]);
 
   useEffect(() => {
     const bridge = window.nimiteim;
@@ -606,6 +614,32 @@ const DesktopNotes: React.FC = () => {
               >
                 Export note
               </button>
+              <button
+                onClick={() => {
+                  setWorkflow(previewWorkflow(open));
+                  setWorkflowNotice(null);
+                }}
+                style={{ ...secondaryButton, marginLeft: 8 }}
+              >
+                Show what I would do
+              </button>
+              {workflow && (
+                <div>
+                  {workflow.steps.map((step) => (
+                    <div key={step.title}>
+                      <strong>{step.title}</strong>
+                      <pre style={{ whiteSpace: 'pre-wrap' }}>{step.detail}</pre>
+                    </div>
+                  ))}
+                  <button
+                    onClick={() => setWorkflowNotice(runWorkflow(workflow).notice)}
+                    style={primaryButton}
+                  >
+                    Run
+                  </button>
+                  {workflowNotice && <p>{workflowNotice}</p>}
+                </div>
+              )}
               {open.transcriptNotice && <p>{open.transcriptNotice}</p>}
               {open.summary && <p>{open.summary}</p>}
               {open.transcript.length === 0 && <p>No transcript lines.</p>}

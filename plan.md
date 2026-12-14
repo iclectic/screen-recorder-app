@@ -362,6 +362,8 @@ Export the note as Markdown: title, date, summary, decisions, actions, transcrip
 
 ### Step 16 — Review before anything is automated
 
+- [x] Done in the app. A meeting can show the workflow: draft the follow-up, create the tasks, and write to a tool you connected. No tool is connected, so nothing is sent. Showing the workflow without Run makes zero network calls.
+
 Jamie can update a CRM or a doc after the meeting. Our version runs only after the person reads the draft.
 
 **Build.** A workflow is a list of steps the person can see: draft the follow-up, create the tasks, and, later, write to a tool they connected. The first version stops at “show me what you would do.” Nothing is sent until they tap Run.
@@ -390,4 +392,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 16 — Review before anything is automated.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
+The next step is **Step 17 — The phone and the computer, still private.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
