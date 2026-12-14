@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/speaker_names.dart';
 import '../../../core/models/transcript_segment.dart';
 import '../../recorder/data/record_audio_recorder_service.dart';
 import '../data/meeting_store.dart';
@@ -27,15 +28,56 @@ class MeetingMemoryController extends StateNotifier<List<CapturedMeeting>> {
 
   Future<void> _load() async {
     final meetings = await _store.load();
+    final names = await _store.speakerNames();
     if (!mounted) return;
-    state = meetings;
+    state = [for (final meeting in meetings) applySpeakerNames(meeting, names)];
   }
 
   Future<void> add(CapturedMeeting meeting) async {
     await _ready;
-    await _store.save(meeting);
+    final named = applySpeakerNames(meeting, await _store.speakerNames());
+    await _store.save(named);
     if (!mounted) return;
-    state = [meeting, ...state.where((item) => item.id != meeting.id)];
+    state = [named, ...state.where((item) => item.id != meeting.id)];
+  }
+
+  /// Renames one speaker in this meeting. The device remembers the name only
+  /// when [speakerKey] is a local speaker id, never from the words of a line.
+  Future<CapturedMeeting?> renameSpeaker({
+    required String meetingId,
+    required String speakerKey,
+    required String name,
+  }) async {
+    await _ready;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return byId(meetingId);
+    final speakerId = rememberedSpeakerId(speakerKey);
+    if (speakerId != null) {
+      await _store.rememberSpeaker(speakerId, trimmed);
+    }
+    final names = await _store.speakerNames();
+    final existing = byId(meetingId);
+    if (existing == null) return null;
+    final updated = applySpeakerNames(
+      existing.copyWith(
+        transcript: renameSpeakerSegments(
+          existing.transcript,
+          speakerKey,
+          trimmed,
+        ),
+      ),
+      names,
+    );
+    await _store.save(updated);
+    if (!mounted) return updated;
+    state = [
+      for (final meeting in state)
+        if (meeting.id == meetingId)
+          updated
+        else
+          applySpeakerNames(meeting, names),
+    ];
+    return updated;
   }
 
   /// Replaces the transcript on a kept meeting. The audio path stays.

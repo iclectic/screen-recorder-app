@@ -255,6 +255,8 @@ Jamie detects a live call and can start on its own, with a countdown and a cance
 
 ## Step 9 — Speaker names a person can fix
 
+- [x] Done in the app. Lines group by speaker. Renaming Speaker 2 once sets that name on every line with the same local speaker id. The device remembers the name for a later meeting only when the speaker id matches. It does not guess a name from the words. Play uses a short range of the audio file already kept on the device.
+
 **Build**
 
 1. Segments can be grouped by speaker.
@@ -376,4 +378,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 9 — Speaker names a person can fix.**
+The next step is **Step 10 — A follow-up you copy, not one we send.**

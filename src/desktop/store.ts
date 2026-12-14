@@ -44,6 +44,23 @@ export function saveMeetings(root: string, meetings: DesktopMeeting[]): void {
   fs.writeFileSync(meetingsFile, JSON.stringify(meetings, null, 2));
 }
 
+export function loadSpeakerNames(root: string): Record<string, string> {
+  const file = path.join(root, 'speaker-names.json');
+  if (!fs.existsSync(file)) return {};
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const names: Record<string, string> = {};
+  for (const [id, name] of Object.entries(parsed)) {
+    if (typeof name === 'string' && name.trim() && id.trim()) names[id] = name.trim();
+  }
+  return names;
+}
+
+export function saveSpeakerNames(root: string, names: Record<string, string>): void {
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'speaker-names.json'), JSON.stringify(names, null, 2));
+}
+
 export function deleteRecordingFile(root: string, filePath: string): void {
   const { recordingsDir } = notesLayout(root);
   const resolvedDir = path.resolve(recordingsDir);

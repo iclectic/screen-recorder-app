@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/app_config.dart';
+import 'core/intelligence/speaker_names.dart';
 import 'features/memory/application/meeting_memory.dart';
 import 'features/memory/data/meeting_store.dart';
 
@@ -40,7 +41,10 @@ Future<void> main() async {
   );
 
   final store = await _openMeetingStore();
-  final kept = await store.load();
+  final names = await store.speakerNames();
+  final kept = [
+    for (final meeting in await store.load()) applySpeakerNames(meeting, names),
+  ];
 
   runApp(
     ProviderScope(

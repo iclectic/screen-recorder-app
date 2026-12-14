@@ -12,6 +12,7 @@ class TranscriptSegment {
     required this.meetingId,
     required this.text,
     this.participantId,
+    this.speakerId,
     this.speakerLabel,
     this.startMs,
     this.endMs,
@@ -21,6 +22,9 @@ class TranscriptSegment {
   final String id;
   final String meetingId;
   final String? participantId;
+
+  /// Stable id from this device. A display name is never guessed from the words.
+  final String? speakerId;
   final String? speakerLabel;
   final int? startMs;
   final int? endMs;
@@ -32,6 +36,7 @@ class TranscriptSegment {
       id: json['id'] as String,
       meetingId: (json['meeting_id'] as String?) ?? '',
       participantId: json['participant_id'] as String?,
+      speakerId: json['speaker_id'] as String?,
       speakerLabel: json['speaker_label'] as String?,
       startMs: json['start_ms'] as int?,
       endMs: json['end_ms'] as int?,
@@ -44,6 +49,7 @@ class TranscriptSegment {
     'id': id,
     'meeting_id': meetingId,
     'participant_id': participantId,
+    'speaker_id': speakerId,
     'speaker_label': speakerLabel,
     'start_ms': startMs,
     'end_ms': endMs,
@@ -51,11 +57,16 @@ class TranscriptSegment {
     'created_at': createdAt?.toIso8601String(),
   };
 
-  TranscriptSegment copyWith({String? speakerLabel, String? text}) {
+  TranscriptSegment copyWith({
+    String? speakerId,
+    String? speakerLabel,
+    String? text,
+  }) {
     return TranscriptSegment(
       id: id,
       meetingId: meetingId,
       participantId: participantId,
+      speakerId: speakerId ?? this.speakerId,
       speakerLabel: speakerLabel ?? this.speakerLabel,
       startMs: startMs,
       endMs: endMs,

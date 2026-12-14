@@ -16,12 +16,15 @@ abstract class MeetingStore {
   Future<List<CapturedMeeting>> load();
   Future<void> save(CapturedMeeting meeting);
   Future<void> delete(String id);
+  Future<Map<String, String>> speakerNames();
+  Future<void> rememberSpeaker(String speakerId, String name);
   Future<void> close();
 }
 
 /// In-memory store for tests and for a process that could not open SQLite.
 class MemoryMeetingStore implements MeetingStore {
   final List<CapturedMeeting> _meetings = [];
+  final Map<String, String> _speakerNames = {};
 
   @override
   Future<List<CapturedMeeting>> load() async => List.unmodifiable(_meetings);
@@ -35,6 +38,18 @@ class MemoryMeetingStore implements MeetingStore {
   @override
   Future<void> delete(String id) async {
     _meetings.removeWhere((item) => item.id == id);
+  }
+
+  @override
+  Future<Map<String, String>> speakerNames() async =>
+      Map.unmodifiable(_speakerNames);
+
+  @override
+  Future<void> rememberSpeaker(String speakerId, String name) async {
+    final id = speakerId.trim();
+    final trimmed = name.trim();
+    if (id.isEmpty || trimmed.isEmpty) return;
+    _speakerNames[id] = trimmed;
   }
 
   @override
@@ -54,7 +69,7 @@ class SqliteMeetingStore implements MeetingStore {
     if (existing != null) return existing;
     final opened = await openDatabase(
       databasePath,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE meetings (
@@ -73,6 +88,7 @@ class SqliteMeetingStore implements MeetingStore {
             transcript_notice TEXT
           )
         ''');
+        await _createSpeakerNames(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -80,6 +96,7 @@ class SqliteMeetingStore implements MeetingStore {
             'ALTER TABLE meetings ADD COLUMN transcript_notice TEXT',
           );
         }
+        if (oldVersion < 3) await _createSpeakerNames(db);
       },
     );
     _database = opened;
@@ -113,11 +130,42 @@ class SqliteMeetingStore implements MeetingStore {
   }
 
   @override
+  Future<Map<String, String>> speakerNames() async {
+    final db = await _open();
+    final rows = await db.query('speaker_names');
+    return {
+      for (final row in rows)
+        row['speaker_id']! as String: row['name']! as String,
+    };
+  }
+
+  @override
+  Future<void> rememberSpeaker(String speakerId, String name) async {
+    final id = speakerId.trim();
+    final trimmed = name.trim();
+    if (id.isEmpty || trimmed.isEmpty) return;
+    final db = await _open();
+    await db.insert('speaker_names', {
+      'speaker_id': id,
+      'name': trimmed,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  @override
   Future<void> close() async {
     final db = _database;
     _database = null;
     await db?.close();
   }
+}
+
+Future<void> _createSpeakerNames(Database db) {
+  return db.execute('''
+    CREATE TABLE IF NOT EXISTS speaker_names (
+      speaker_id TEXT PRIMARY KEY,
+      name TEXT NOT NULL
+    )
+  ''');
 }
 
 Map<String, Object?> _toRow(CapturedMeeting meeting) {
@@ -137,6 +185,7 @@ Map<String, Object?> _toRow(CapturedMeeting meeting) {
       for (final segment in meeting.transcript)
         {
           'id': segment.id,
+          'speaker_id': segment.speakerId,
           'speaker_label': segment.speakerLabel,
           'text': segment.text,
           'start_ms': segment.startMs,
@@ -180,6 +229,7 @@ CapturedMeeting _fromRow(Map<String, Object?> row) {
         TranscriptSegment(
           id: segment['id']! as String,
           meetingId: id,
+          speakerId: segment['speaker_id'] as String?,
           speakerLabel: segment['speaker_label'] as String?,
           text: segment['text']! as String,
           startMs: segment['start_ms'] as int?,
