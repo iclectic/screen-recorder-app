@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
 import '../../../core/intelligence/meeting_ask.dart';
+import '../../../core/intelligence/meeting_markdown.dart';
 import '../../../core/intelligence/replay.dart';
 import '../../../core/intelligence/speaker_names.dart';
 import '../../../core/models/transcript_segment.dart';
 import '../data/local_clip_player.dart';
 import '../data/meeting_replay.dart';
+import '../data/note_share.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../memory/application/meeting_memory.dart';
@@ -164,6 +166,8 @@ class _Summary extends StatelessWidget {
           ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
+        _ExportNote(meeting: meeting),
+        const SizedBox(height: 16),
         Text(
           summary == null || summary.isEmpty
               ? 'No summary was written for this conversation.'
@@ -205,6 +209,28 @@ class _Summary extends StatelessWidget {
         const SizedBox(height: 24),
         MeetingAskBox(meetings: [meeting], label: 'Ask this meeting'),
       ],
+    );
+  }
+}
+
+class _ExportNote extends ConsumerWidget {
+  const _ExportNote({required this.meeting});
+
+  final CapturedMeeting meeting;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton(
+        onPressed: () async {
+          final markdown = renderMeetingMarkdown(meeting);
+          await ref
+              .read(noteShareProvider)
+              .share(markdown, title: meeting.title);
+        },
+        child: const Text('Export note'),
+      ),
     );
   }
 }

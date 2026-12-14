@@ -1,7 +1,8 @@
-import { app, BrowserWindow, ipcMain, desktopCapturer, screen } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, desktopCapturer, screen } from 'electron';
 import path from 'path';
 import keytar from 'keytar';
 import { chooseCaptureSource } from './desktop/capture';
+import { writeMeetingMarkdown } from './desktop/markdown';
 import type { DesktopMeeting } from './desktop/note';
 import {
   deleteRecordingFile,
@@ -231,6 +232,22 @@ app.whenReady().then(() => {
   ipcMain.handle('delete-recording', (_event, filePath: string) => {
     deleteRecordingFile(notesRoot(), filePath);
     return true;
+  });
+  ipcMain.handle('export-note', async (event, markdown: string, suggestedName: string) => {
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    const safeName = typeof suggestedName === 'string' && suggestedName.trim()
+      ? suggestedName.trim()
+      : 'meeting.md';
+    const options = {
+      defaultPath: safeName.endsWith('.md') ? safeName : `${safeName}.md`,
+      filters: [{ name: 'Markdown', extensions: ['md'] }],
+    };
+    const result = parent
+      ? await dialog.showSaveDialog(parent, options)
+      : await dialog.showSaveDialog(options);
+    if (result.canceled || !result.filePath) return null;
+    writeMeetingMarkdown(result.filePath, typeof markdown === 'string' ? markdown : '');
+    return result.filePath;
   });
 
   // IPC for secure token storage
