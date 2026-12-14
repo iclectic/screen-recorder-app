@@ -237,8 +237,11 @@ function nonEmptyLines(raw: string): string[] {
 export interface TranscriptLine {
   id: string;
   speakerLabel: string;
+  /** Local speaker id. Absent until a diarizer assigns one. Never guessed from the words. */
+  speakerId?: string | null;
   text: string;
   startMs: number | null;
+  endMs?: number | null;
 }
 
 export interface DesktopMeeting {

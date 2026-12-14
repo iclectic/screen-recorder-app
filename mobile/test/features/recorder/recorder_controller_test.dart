@@ -463,6 +463,12 @@ class _ThrowingStore implements MeetingStore {
   Future<void> delete(String id) async {}
 
   @override
+  Future<Map<String, String>> speakerNames() async => const {};
+
+  @override
+  Future<void> rememberSpeaker(String speakerId, String name) async {}
+
+  @override
   Future<void> close() async {}
 }
 

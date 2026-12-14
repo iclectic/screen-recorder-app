@@ -17,6 +17,13 @@ import {
 } from '../../desktop/auto_start';
 import type { CaptureSource } from '../../desktop/capture';
 import {
+  applySpeakerNames,
+  clipForSpeaker,
+  groupSpeakers,
+  rememberedSpeakerId,
+  renameSpeakerLines,
+} from '../../desktop/speakers';
+import {
   askMeetings,
   fieldsFor,
   templateLabel,
@@ -49,6 +56,8 @@ interface NotesBridge {
   ) => Promise<{ path: string; byteLength: number }>;
   loadMeetings: () => Promise<DesktopMeeting[]>;
   saveMeetings: (meetings: DesktopMeeting[]) => Promise<boolean>;
+  loadSpeakerNames: () => Promise<Record<string, string>>;
+  saveSpeakerNames: (names: Record<string, string>) => Promise<boolean>;
   deleteRecording: (filePath: string) => Promise<boolean>;
   activeMicApp: () => Promise<string | null>;
   upcomingEvents: () => Promise<CalendarMoment[]>;
@@ -63,6 +72,7 @@ declare global {
 const DesktopNotes: React.FC = () => {
   const [session, setSession] = useState<DesktopSession>(idleSession());
   const [meetings, setMeetings] = useState<DesktopMeeting[]>([]);
+  const [speakerNames, setSpeakerNames] = useState<Record<string, string>>({});
   const [windows, setWindows] = useState<CaptureSource[] | null>(null);
   const [windowError, setWindowError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -89,6 +99,10 @@ const DesktopNotes: React.FC = () => {
       .loadMeetings()
       .then((loaded) => setMeetings(Array.isArray(loaded) ? loaded : []))
       .catch(() => setMeetings([]));
+    bridge
+      .loadSpeakerNames()
+      .then((loaded) => setSpeakerNames(loaded && typeof loaded === 'object' ? loaded : {}))
+      .catch(() => setSpeakerNames({}));
   }, []);
 
   useEffect(() => {
@@ -216,7 +230,39 @@ const DesktopNotes: React.FC = () => {
   };
 
   const search = () => {
-    setHits(askMeetings(meetings, question));
+    setHits(askMeetings(meetings.map((meeting) => applySpeakerNames(meeting, speakerNames)), question));
+  };
+
+  const renameDesktopSpeaker = async (meetingId: string, speakerKey: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const speakerId = rememberedSpeakerId(speakerKey);
+    const nextNames = speakerId ? { ...speakerNames, [speakerId]: trimmed } : speakerNames;
+    if (speakerId) {
+      setSpeakerNames(nextNames);
+      await window.nimiteim?.saveSpeakerNames(nextNames);
+    }
+    const next = meetings.map((meeting) => {
+      const renamed =
+        meeting.id === meetingId
+          ? { ...meeting, transcript: renameSpeakerLines(meeting.transcript, speakerKey, trimmed) }
+          : meeting;
+      return applySpeakerNames(renamed, nextNames);
+    });
+    setMeetings(next);
+    await window.nimiteim?.saveMeetings(next);
+  };
+
+  const playDesktopClip = (audioPath: string, lines: DesktopMeeting['transcript']) => {
+    const clip = clipForSpeaker(audioPath, lines);
+    if (!clip) return;
+    const audio = new Audio(`file://${clip.audioPath}`);
+    const stopAt = clip.endMs / 1000;
+    audio.currentTime = clip.startMs / 1000;
+    audio.ontimeupdate = () => {
+      if (audio.currentTime >= stopAt) audio.pause();
+    };
+    void audio.play().catch(() => undefined);
   };
 
   const live = session.phase === 'recording' || session.phase === 'paused';
@@ -535,7 +581,27 @@ const DesktopNotes: React.FC = () => {
               {open.transcriptNotice && <p>{open.transcriptNotice}</p>}
               {open.summary && <p>{open.summary}</p>}
               {open.transcript.length === 0 && <p>No transcript lines.</p>}
-              {open.transcript.map((line) => (
+              {groupSpeakers(applySpeakerNames(open, speakerNames).transcript).map((group) => (
+                <div key={group.speakerKey} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <strong>{group.label}</strong>
+                  <button
+                    onClick={() => {
+                      const name = window.prompt('Speaker name', group.label);
+                      if (name) void renameDesktopSpeaker(open.id, group.speakerKey, name);
+                    }}
+                    style={secondaryButton}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    onClick={() => playDesktopClip(open.audioPath, group.lines)}
+                    style={secondaryButton}
+                  >
+                    Play
+                  </button>
+                </div>
+              ))}
+              {applySpeakerNames(open, speakerNames).transcript.map((line) => (
                 <p key={line.id}>
                   <strong>{line.speakerLabel}. </strong>
                   {line.text}

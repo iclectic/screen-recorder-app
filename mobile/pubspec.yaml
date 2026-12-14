@@ -46,6 +46,9 @@ dependencies:
   # Audio recording (used in later milestones)
   record: ^5.2.0
 
+  # Plays a short clip from a recording already stored on this device.
+  just_audio: ^0.9.46
+
   # LiveKit conferencing (used in later milestones)
   livekit_client: ^2.3.2
 

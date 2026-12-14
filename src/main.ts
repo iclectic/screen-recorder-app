@@ -6,8 +6,10 @@ import type { DesktopMeeting } from './desktop/note';
 import {
   deleteRecordingFile,
   loadMeetings,
+  loadSpeakerNames,
   saveMeetings,
   saveRecordingFile,
+  saveSpeakerNames,
 } from './desktop/store';
 
 const SERVICE = app.getName();
@@ -217,6 +219,11 @@ app.whenReady().then(() => {
     return saveRecordingFile(notesRoot(), id, Buffer.from(data));
   });
   ipcMain.handle('load-meetings', () => loadMeetings(notesRoot()));
+  ipcMain.handle('load-speaker-names', () => loadSpeakerNames(notesRoot()));
+  ipcMain.handle('save-speaker-names', (_event, names: Record<string, string>) => {
+    saveSpeakerNames(notesRoot(), names && typeof names === 'object' ? names : {});
+    return true;
+  });
   ipcMain.handle('save-meetings', (_event, meetings: DesktopMeeting[]) => {
     saveMeetings(notesRoot(), Array.isArray(meetings) ? meetings : []);
     return true;

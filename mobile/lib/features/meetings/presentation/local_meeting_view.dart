@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/speaker_names.dart';
 import '../../../core/models/transcript_segment.dart';
+import '../data/local_clip_player.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../memory/application/meeting_memory.dart';
@@ -196,10 +198,16 @@ class _Transcript extends StatelessWidget {
                 'can quote them.',
       );
     }
+    final groups = groupSpeakers(meeting.transcript);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          for (final group in groups) ...[
+            _SpeakerHeading(meeting: meeting, group: group, ref: ref),
+            const SizedBox(height: 8),
+          ],
           for (final segment in meeting.transcript) ...[
             _EditableLine(
               key: segment.id == segmentId ? quotedLine : ValueKey(segment.id),
@@ -224,6 +232,119 @@ class _Transcript extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _SpeakerHeading extends StatelessWidget {
+  const _SpeakerHeading({
+    required this.meeting,
+    required this.group,
+    required this.ref,
+  });
+
+  final CapturedMeeting meeting;
+  final SpeakerGroup group;
+  final WidgetRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final clip = clipForSpeaker(
+      audioPath: meeting.audioPath,
+      segments: group.segments,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            group.label,
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+        TextButton(
+          onPressed: () => _rename(context),
+          child: Text('Rename ${group.label}'),
+        ),
+        if (clip != null)
+          TextButton(
+            onPressed: () async {
+              try {
+                await ref.read(localClipPlayerProvider).play(clip);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'The clip stays in the recording on this device.',
+                    ),
+                  ),
+                );
+              }
+            },
+            child: const Text('Play'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _rename(BuildContext context) async {
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => _SpeakerNameDialog(initial: group.label),
+    );
+    final name = saved?.trim() ?? '';
+    if (name.isEmpty || name == group.label) return;
+    await ref
+        .read(meetingMemoryProvider.notifier)
+        .renameSpeaker(
+          meetingId: meeting.id,
+          speakerKey: group.speakerKey,
+          name: name,
+        );
+  }
+}
+
+class _SpeakerNameDialog extends StatefulWidget {
+  const _SpeakerNameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_SpeakerNameDialog> createState() => _SpeakerNameDialogState();
+}
+
+class _SpeakerNameDialogState extends State<_SpeakerNameDialog> {
+  late final TextEditingController _field = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Speaker name'),
+      content: TextField(
+        controller: _field,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'Name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _field.text),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
