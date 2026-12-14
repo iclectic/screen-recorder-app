@@ -293,6 +293,8 @@ Jamie drafts the email, the Slack note, the interview feedback. The person copie
 
 ## Step 11 — Tell the other people, when we know the meeting
 
+- [x] Done in the app. When a calendar event has attendees and starts within 24 hours, Home offers “Email a consent note”. The switch is off until it is turned on. The note says the recording stays on this device, names the recipients, and does not include the audio or a transcript. Send is a separate tap. This build has no mail account, so the tap does not transmit the note.
+
 **Build**
 
 1. Once the calendar event has attendees, offer “Email a consent note” for 24 hours before, off by default.
@@ -380,4 +382,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 11 — Tell the other people, when we know the meeting.**
+The next step is **Step 12 — The release bar for the Jamie loop.**

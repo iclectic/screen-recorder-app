@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/intelligence/calendar_brief.dart';
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/consent_note.dart';
 import '../data/calendar_account.dart';
 
 /// Calendar stays off until the person turns it on from the brief.
@@ -11,6 +12,7 @@ class CalendarState {
   const CalendarState({
     this.gate = CalendarGate.off,
     this.lead = const Duration(minutes: 15),
+    this.consentEmail = false,
     this.nextEvent,
     this.brief,
     this.reminder,
@@ -18,6 +20,9 @@ class CalendarState {
 
   final CalendarGate gate;
   final Duration lead;
+
+  /// Off until the person turns it on. Sending still takes a separate tap.
+  final bool consentEmail;
   final CalendarEvent? nextEvent;
   final EventBrief? brief;
   final PlannedReminder? reminder;
@@ -40,18 +45,27 @@ class CalendarController extends StateNotifier<CalendarState> {
   Future<void> turnOn(List<CapturedMeeting> meetings) async {
     final permission = await _account.permission();
     if (permission != CalendarPermission.granted) {
-      state = CalendarState(gate: CalendarGate.denied, lead: state.lead);
+      state = CalendarState(
+        gate: CalendarGate.denied,
+        lead: state.lead,
+        consentEmail: state.consentEmail,
+      );
       return;
     }
     final events = await _account.upcoming(_clock());
     final next = nextCalendarEvent(events, _clock());
     if (next == null) {
-      state = CalendarState(gate: CalendarGate.granted, lead: state.lead);
+      state = CalendarState(
+        gate: CalendarGate.granted,
+        lead: state.lead,
+        consentEmail: state.consentEmail,
+      );
       return;
     }
     state = CalendarState(
       gate: CalendarGate.granted,
       lead: state.lead,
+      consentEmail: state.consentEmail,
       nextEvent: next,
       brief: briefForEvent(next, meetings),
       reminder: planReminder(next, state.lead),
@@ -60,7 +74,7 @@ class CalendarController extends StateNotifier<CalendarState> {
 
   /// Drops the event and the reminder. Notes are not touched.
   void revoke() {
-    state = CalendarState(lead: state.lead);
+    state = CalendarState(lead: state.lead, consentEmail: state.consentEmail);
   }
 
   /// Changes when the reminder fires. This does not read the calendar again.
@@ -69,9 +83,22 @@ class CalendarController extends StateNotifier<CalendarState> {
     state = CalendarState(
       gate: state.gate,
       lead: lead,
+      consentEmail: state.consentEmail,
       nextEvent: event,
       brief: state.brief,
       reminder: event == null ? null : planReminder(event, lead),
+    );
+  }
+
+  /// The offer stays off until this is called. It does not send the note.
+  void setConsentEmail(bool enabled) {
+    state = CalendarState(
+      gate: state.gate,
+      lead: state.lead,
+      consentEmail: enabled,
+      nextEvent: state.nextEvent,
+      brief: state.brief,
+      reminder: state.reminder,
     );
   }
 }
@@ -83,6 +110,10 @@ final calendarAccountProvider = Provider<CalendarAccount>((ref) {
 final calendarClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
+
+final consentMailerProvider = Provider<ConsentMailer>((ref) {
+  return const LocalConsentMailer();
+});
 
 final calendarControllerProvider =
     StateNotifierProvider<CalendarController, CalendarState>((ref) {

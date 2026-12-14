@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../core/intelligence/calendar_brief.dart';
 import '../../../core/intelligence/captured_meeting.dart';
+import '../../../core/intelligence/consent_note.dart';
 import '../../../core/intelligence/meeting_brief.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../calendar/application/calendar_controller.dart';
@@ -162,6 +163,7 @@ class _NextEvent extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text('${event.title} is coming up.'),
               ],
+              _ConsentOffer(event: event, now: now),
               if (brief.hasMatch && !brief.lines.isEmpty) ...[
                 if (brief.lines.openActions.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -193,6 +195,64 @@ class _NextEvent extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ConsentOffer extends ConsumerStatefulWidget {
+  const _ConsentOffer({required this.event, required this.now});
+
+  final CalendarEvent event;
+  final DateTime now;
+
+  @override
+  ConsumerState<_ConsentOffer> createState() => _ConsentOfferState();
+}
+
+class _ConsentOfferState extends ConsumerState<_ConsentOffer> {
+  String? _notice;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!consentOfferOpen(widget.event, widget.now))
+      return const SizedBox.shrink();
+    final note = consentNoteFor(widget.event);
+    if (note == null) return const SizedBox.shrink();
+    final enabled = ref.watch(calendarControllerProvider).consentEmail;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            const Expanded(child: Text('Email a consent note')),
+            Switch(
+              value: enabled,
+              onChanged: (value) {
+                ref
+                    .read(calendarControllerProvider.notifier)
+                    .setConsentEmail(value);
+                if (!value) setState(() => _notice = null);
+              },
+            ),
+          ],
+        ),
+        if (enabled) ...[
+          Text(note.body),
+          const SizedBox(height: 8),
+          Text('To ${note.recipients.join(', ')}'),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () async {
+              final delivery = await ref.read(consentMailerProvider).send(note);
+              if (!mounted) return;
+              setState(() => _notice = delivery.notice);
+            },
+            child: const Text('Send'),
+          ),
+          if (_notice != null) ...[const SizedBox(height: 8), Text(_notice!)],
+        ],
+      ],
     );
   }
 }
