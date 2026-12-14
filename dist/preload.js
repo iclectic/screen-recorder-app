@@ -16,5 +16,7 @@ contextBridge.exposeInMainWorld('nimiteim', {
   loadMeetings: () => ipcRenderer.invoke('load-meetings'),
   saveMeetings: (meetings) => ipcRenderer.invoke('save-meetings', meetings),
   deleteRecording: (filePath) => ipcRenderer.invoke('delete-recording', filePath),
+  activeMicApp: () => ipcRenderer.invoke('active-mic-app'),
+  upcomingEvents: () => ipcRenderer.invoke('upcoming-events'),
 });
 
