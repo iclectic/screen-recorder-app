@@ -6,6 +6,7 @@ import '../../../app/routes.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/services/providers.dart';
 import '../../../shared/widgets/async_value_view.dart';
+import '../../sync/application/device_sync_controller.dart';
 
 /// Nimiteim settings screen.
 ///
@@ -29,6 +30,7 @@ class SettingsPage extends ConsumerWidget {
           _ProfileSection(user: user),
           const SizedBox(height: 8),
           _SectionTitle('Preferences'),
+          _SyncSwitch(),
           ListTile(
             leading: const Icon(Icons.dark_mode_outlined),
             title: const Text('Theme'),
@@ -130,6 +132,24 @@ class SettingsPage extends ConsumerWidget {
         context.go(NimiteimRoutes.login);
       }
     }
+  }
+}
+
+class _SyncSwitch extends ConsumerWidget {
+  const _SyncSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(deviceSyncProvider);
+    return SwitchListTile(
+      secondary: const Icon(Icons.sync),
+      title: const Text('Sync notes'),
+      subtitle: Text(sync.notice),
+      value: sync.enabled,
+      onChanged: (value) {
+        ref.read(deviceSyncProvider.notifier).setEnabled(value);
+      },
+    );
   }
 }
 

@@ -18,6 +18,7 @@ import {
 import type { CaptureSource } from '../../desktop/capture';
 import { renderMeetingMarkdown } from '../../desktop/markdown';
 import { replayFromAskHit } from '../../desktop/replay';
+import { defaultSync, syncNotice } from '../../desktop/sync';
 import { previewWorkflow, runWorkflow } from '../../desktop/workflow';
 import {
   applySpeakerNames,
@@ -90,6 +91,7 @@ const DesktopNotes: React.FC = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const savedLength = useRef<{ path: string; byteLength: number } | null>(null);
   const [autoStart, setAutoStart] = useState<AutoStartSettings>(defaultAutoStartSettings());
+  const [sync, setSync] = useState(defaultSync());
   const [excludedText, setExcludedText] = useState('');
   const [watch, setWatch] = useState<WatchState>(idleWatch());
   const silenceFor = useRef(0);
@@ -379,6 +381,15 @@ const DesktopNotes: React.FC = () => {
       <p style={{ marginTop: 0, color: '#444' }}>
         Record a window you already have open. The note stays on this computer. Nothing joins the call.
       </p>
+      <label style={{ display: 'block', marginBottom: 8 }}>
+        <input
+          type="checkbox"
+          checked={sync.enabled}
+          onChange={(event) => setSync({ enabled: event.target.checked })}
+        />{' '}
+        Sync notes
+      </label>
+      <p style={{ marginTop: 0, color: '#444' }}>{syncNotice(sync)}</p>
       <section style={{ marginBottom: 20 }}>
         <label style={{ display: 'block', marginBottom: 8 }}>
           <input
