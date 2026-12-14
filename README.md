@@ -56,7 +56,7 @@ The two clients do not yet share one meeting record. The phone keeps the note in
 | Notes still there after you force-quit | Yes. The note is in a local database, and the audio file stays with it |
 | Automatic transcript | On the device, after you stop. This build has no speech model, so the note says so and keeps the audio. When a model is present, the lines are labeled Speaker and you can edit them |
 | Note shape fills in | On the device, from lines that name the shape's fields. You can edit every field before Keep. A network draft is a separate button, and this build sends nothing |
-| Calendar | Not yet |
+| Calendar | Off until you turn it on from the brief. Google Calendar is the reader. This build has no Google sign-in client, so the request is declined and Home stays as it is. A granted calendar names the next event |
 | A bot in the call | No, and that stays no |
 
 ---
@@ -223,4 +223,4 @@ The plan's release section is the list a build has to pass before it is called d
 
 ## Status
 
-Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. Ask cites the meeting and, for a transcript line, the time, and opens that line. The desktop app now keeps the same kind of note for a window you select, and Ask on that computer answers with a quote. This build has no speech model yet, and it does not send a transcript anywhere. The next build is the hour before the meeting. The order and the exit test for each step are in [plan.md](plan.md).
+Nimiteim records, keeps the note in a local database, briefs you from it, and answers from the lines you kept. Ask cites the meeting and, for a transcript line, the time, and opens that line. The desktop app keeps the same kind of note for a window you select. Home can name the next calendar event after you turn that on, and it stays the same Home when the calendar is off. This build has no speech model and no Google sign-in client, and it does not send a transcript anywhere. The next build offers to start a recording, then stops when the room is quiet. The order and the exit test for each step are in [plan.md](plan.md).

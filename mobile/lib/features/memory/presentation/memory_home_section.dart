@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/intelligence/calendar_brief.dart';
 import '../../../core/intelligence/captured_meeting.dart';
 import '../../../core/intelligence/meeting_brief.dart';
+import '../../../shared/formatting/formatting.dart';
+import '../../calendar/application/calendar_controller.dart';
 import '../application/meeting_memory.dart';
 import 'meeting_ask_box.dart';
 
@@ -15,29 +18,181 @@ class MemoryHomeSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final meetings = ref.watch(meetingMemoryProvider);
+    final calendar = ref.watch(calendarControllerProvider);
+    final now = ref.watch(calendarClockProvider)();
     final brief = buildMeetingBrief(meetings);
-    if (meetings.isEmpty) {
-      return Text(
-        'Nothing is kept on this device yet.',
-        style: Theme.of(context).textTheme.bodyLarge,
-      );
-    }
+    final event = calendar.nextEvent;
+    final eventBrief = calendar.brief;
+    final showingEvent =
+        calendar.showsEvent && event != null && eventBrief != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PrepareCard(brief: brief),
-        const SizedBox(height: 24),
-        MeetingAskBox(meetings: meetings, label: 'Ask your meetings'),
-        const SizedBox(height: 24),
-        Text(
-          'On this device',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        if (showingEvent)
+          _NextEvent(
+            event: event,
+            brief: eventBrief,
+            reminder: calendar.reminder,
+            now: now,
+          ),
+        _CalendarSwitch(
+          gate: calendar.gate,
+          lead: calendar.lead,
+          meetings: meetings,
         ),
-        const SizedBox(height: 12),
-        for (final meeting in meetings) _DeviceTile(meeting: meeting),
+        if (!showingEvent) ...[
+          if (meetings.isEmpty)
+            Text(
+              'Nothing is kept on this device yet.',
+              style: Theme.of(context).textTheme.bodyLarge,
+            )
+          else
+            _PrepareCard(brief: brief),
+        ],
+        if (meetings.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          MeetingAskBox(meetings: meetings, label: 'Ask your meetings'),
+          const SizedBox(height: 24),
+          Text(
+            'On this device',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          for (final meeting in meetings) _DeviceTile(meeting: meeting),
+        ],
       ],
+    );
+  }
+}
+
+class _CalendarSwitch extends ConsumerWidget {
+  const _CalendarSwitch({
+    required this.gate,
+    required this.lead,
+    required this.meetings,
+  });
+
+  final CalendarGate gate;
+  final Duration lead;
+  final List<CapturedMeeting> meetings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (gate != CalendarGate.granted) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () =>
+              ref.read(calendarControllerProvider.notifier).turnOn(meetings),
+          child: const Text('Use Google Calendar'),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton(
+          onPressed: () =>
+              ref.read(calendarControllerProvider.notifier).revoke(),
+          child: const Text('Turn calendar off'),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final choice in const [
+              Duration(minutes: 15),
+              Duration(hours: 1),
+            ])
+              ChoiceChip(
+                label: Text(
+                  choice.inMinutes == 60 ? '1 hour before' : '15 min before',
+                ),
+                selected: lead == choice,
+                onSelected: (_) => ref
+                    .read(calendarControllerProvider.notifier)
+                    .chooseLead(choice),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _NextEvent extends StatelessWidget {
+  const _NextEvent({
+    required this.event,
+    required this.brief,
+    required this.reminder,
+    required this.now,
+  });
+
+  final CalendarEvent event;
+  final EventBrief brief;
+  final PlannedReminder? reminder;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final due = reminder != null && reminderIsDue(reminder!, now);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.secondaryContainer.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Next', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 4),
+              Text(
+                '${event.title} · ${NimiteimFormatting.dayAndTime(event.startsAt)}',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              if (due) ...[
+                const SizedBox(height: 8),
+                Text('${event.title} is coming up.'),
+              ],
+              if (brief.hasMatch && !brief.lines.isEmpty) ...[
+                if (brief.lines.openActions.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Open actions',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  for (final action in brief.lines.openActions)
+                    _BriefLineTile(line: action),
+                ],
+                if (brief.lines.recentDecisions.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Recent decisions',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  for (final decision in brief.lines.recentDecisions)
+                    _BriefLineTile(line: decision),
+                ],
+              ] else ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => context.go(NimiteimRoutes.record),
+                  icon: const Icon(Icons.mic_none),
+                  label: const Text('Record Conversation'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

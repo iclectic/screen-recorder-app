@@ -213,6 +213,8 @@ Jamie on a laptop records Zoom, Meet, Teams, or any other call, and the particip
 
 ## Step 7 — The hour before the meeting
 
+- [x] Done in the app. Home does not read a calendar until Use Google Calendar is tapped on the brief. A granted calendar names the next event and, when a kept note matches by title or attendee, shows that note's open actions and decisions. A miss is the event title and Record. Denying or turning the calendar off removes the event and leaves the notes. The reminder is due at the lead time they chose, from the clock on the device.
+
 **Build**
 
 1. Read the calendar only after the person turns it on, from the brief, not at first launch. Google Calendar first, Outlook when that path is solid.
@@ -372,4 +374,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 7 — The hour before the meeting.**
+The next step is **Step 8 — Offer to start, then stop when the room is quiet.**

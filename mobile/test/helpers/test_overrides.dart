@@ -10,6 +10,7 @@ import 'fake_repositories.dart';
 ProviderContainer makeTestContainer({
   FakeAuthRepository? authRepository,
   FakeMeetingRepository? meetingRepository,
+  List<Override> extraOverrides = const [],
 }) {
   final auth = authRepository ?? FakeAuthRepository();
   final meetings = meetingRepository ?? FakeMeetingRepository();
@@ -17,6 +18,7 @@ ProviderContainer makeTestContainer({
     overrides: [
       authRepositoryProvider.overrideWithValue(auth),
       meetingRepositoryProvider.overrideWithValue(meetings),
+      ...extraOverrides,
     ],
   );
   return container;

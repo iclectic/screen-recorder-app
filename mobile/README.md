@@ -291,6 +291,10 @@ dependencies are mocked/faked — no real Supabase credentials are required.
 - Notes kept from the phone recorder live in SQLite, and the audio file stays
   on disk. Cloud meeting history is still the Supabase list, and those records
   show placeholder notes until processing is connected.
+- Calendar stays off until Use Google Calendar is tapped. This build has no
+  Google sign-in client, so that request is declined and Home stays as it is.
+  A granted calendar names the next event. The reminder shows on Home at the
+  lead time. It is not a system notification while the app is closed.
 - No push notifications yet.
 - No realtime meeting status updates yet (refresh via pull-to-refresh).
 - Supabase SQL migrations/RLS policies are documented but not shipped as files.
