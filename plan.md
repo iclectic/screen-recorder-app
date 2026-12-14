@@ -273,6 +273,8 @@ Jamie detects a live call and can start on its own, with a countdown and a cance
 
 ## Step 10 — A follow-up you copy, not one we send
 
+- [x] Done in the app. A meeting can draft a follow-up from the kept note and the transcript. The draft is editable. Copy puts it on the clipboard and does not send mail or post to Slack. Ask for this meeting has the same action, and the draft stays attached to the lines it used.
+
 Jamie drafts the email, the Slack note, the interview feedback. The person copies it.
 
 **Build**
@@ -378,4 +380,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 10 — A follow-up you copy, not one we send.**
+The next step is **Step 11 — Tell the other people, when we know the meeting.**

@@ -10,6 +10,7 @@ import '../data/local_clip_player.dart';
 import '../../../shared/formatting/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../memory/application/meeting_memory.dart';
+import '../../memory/presentation/follow_up_panel.dart';
 import '../../memory/presentation/meeting_ask_box.dart';
 
 /// Detail for a conversation that was kept on this device.
@@ -165,6 +166,8 @@ class _Summary extends StatelessWidget {
               child: Text('· $decision'),
             ),
         ],
+        const SizedBox(height: 24),
+        FollowUpPanel(meeting: meeting),
         const SizedBox(height: 24),
         MeetingAskBox(meetings: [meeting], label: 'Ask this meeting'),
       ],
