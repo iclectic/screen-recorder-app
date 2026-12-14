@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../core/intelligence/captured_meeting.dart';
 import '../../../core/intelligence/meeting_ask.dart';
+import 'follow_up_panel.dart';
 
 /// Searches meetings you already kept and quotes the matching line.
 class MeetingAskBox extends StatefulWidget {
@@ -65,6 +66,13 @@ class _MeetingAskBoxState extends State<MeetingAskBox> {
             ),
           ),
         ),
+        if (widget.meetings.length == 1) ...[
+          const SizedBox(height: 12),
+          FollowUpPanel(
+            meeting: widget.meetings.single,
+            buttonLabel: 'Draft a follow-up',
+          ),
+        ],
         if (_searched) ...[
           const SizedBox(height: 12),
           if (_hits.isEmpty)
