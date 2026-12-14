@@ -16,6 +16,7 @@ import {
   type WatchState,
 } from '../../desktop/auto_start';
 import type { CaptureSource } from '../../desktop/capture';
+import { renderMeetingMarkdown } from '../../desktop/markdown';
 import { replayFromAskHit } from '../../desktop/replay';
 import {
   applySpeakerNames,
@@ -60,6 +61,7 @@ interface NotesBridge {
   loadSpeakerNames: () => Promise<Record<string, string>>;
   saveSpeakerNames: (names: Record<string, string>) => Promise<boolean>;
   deleteRecording: (filePath: string) => Promise<boolean>;
+  exportNote: (markdown: string, suggestedName: string) => Promise<string | null>;
   activeMicApp: () => Promise<string | null>;
   upcomingEvents: () => Promise<CalendarMoment[]>;
 }
@@ -593,6 +595,16 @@ const DesktopNotes: React.FC = () => {
               <h3 style={{ marginTop: 0 }}>{open.title}</h3>
               <button onClick={() => playReplay(open.audioPath, 0)} style={secondaryButton}>
                 Play recording
+              </button>
+              <button
+                onClick={() => {
+                  const markdown = renderMeetingMarkdown(open);
+                  const name = `${open.title.trim() || 'meeting'}.md`;
+                  void window.nimiteim?.exportNote(markdown, name);
+                }}
+                style={{ ...secondaryButton, marginLeft: 8 }}
+              >
+                Export note
               </button>
               {open.transcriptNotice && <p>{open.transcriptNotice}</p>}
               {open.summary && <p>{open.summary}</p>}

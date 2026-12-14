@@ -354,6 +354,8 @@ Record, keep, transcribe, brief, and Ask with the radio off, on a note that was 
 
 ### Step 15 — A file you own
 
+- [x] Done in the app. Export writes the note as Markdown: title, date, summary, decisions, actions, and transcript. The phone opens the share sheet. The desktop opens a save dialog. The audio path is not in the file.
+
 Export the note as Markdown: title, date, summary, decisions, actions, transcript. Share sheet on the phone, save dialog on the desktop. The export is the note, not the database.
 
 **Done when.** A test renders a fixture meeting to Markdown and the audio path is not in the file.
@@ -388,4 +390,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 15 — A file you own.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
+The next step is **Step 16 — Review before anything is automated.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
