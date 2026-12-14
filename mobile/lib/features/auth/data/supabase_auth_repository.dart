@@ -13,9 +13,17 @@ import 'auth_repository.dart';
 /// name / avatar. Only the anon key is used; no service-role key is ever
 /// referenced from the client.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository({required SupabaseClient client}) : _client = client;
+  SupabaseAuthRepository({
+    required SupabaseClient client,
+    this.configured = true,
+  }) : _client = client;
 
   final SupabaseClient _client;
+
+  /// False when the public project URL and anon key are missing.
+  final bool configured;
+
+  static const authRedirect = 'nimiteim://auth';
 
   UserProfile? _cachedUser;
 
@@ -97,6 +105,35 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       _cachedUser = profile;
       return AuthResult(user: profile);
+    } on AuthApiException {
+      rethrow;
+    } catch (e) {
+      throw mapAuthError(e);
+    }
+  }
+
+  @override
+  Future<AuthResult> signInWithProvider(AccountProvider provider) async {
+    final blocked = blockedProviderSignIn(
+      configured: configured,
+      provider: provider,
+    );
+    if (blocked != null) return blocked;
+    final oauth = switch (provider) {
+      AccountProvider.google => OAuthProvider.google,
+      AccountProvider.apple => OAuthProvider.apple,
+      AccountProvider.microsoft => OAuthProvider.azure,
+      AccountProvider.email => OAuthProvider.google,
+    };
+    try {
+      final opened = await _client.auth.signInWithOAuth(
+        oauth,
+        redirectTo: authRedirect,
+      );
+      if (!opened) {
+        return AuthResult(error: 'Could not open ${provider.label} sign in.');
+      }
+      return const AuthResult(openedProvider: true);
     } on AuthApiException {
       rethrow;
     } catch (e) {

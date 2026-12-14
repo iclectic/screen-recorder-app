@@ -42,7 +42,7 @@ The git repository is still named `screen-recorder-app`. The product name, in th
   </tr>
 </table>
 
-The two clients do not yet share one meeting record. The phone keeps the note in SQLite. The desktop keeps its own note beside the recording file. The [plan](plan.md) is the ordered build.
+The phone keeps the note in SQLite. The computer keeps its own note beside the recording file. Sync is off until you turn it on and set a passphrase. The note is locked on the device first, and the locked copy has no readable title or transcript. Sending that copy needs the Supabase project from [step 18](plan.md). Recording works with nobody signed in.
 
 | | Today |
 | --- | --- |

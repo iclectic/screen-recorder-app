@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nimiteim/features/auth/data/auth_repository.dart';
 import 'package:nimiteim/features/auth/presentation/login_page.dart';
 
 import '../../helpers/fake_repositories.dart';
@@ -25,6 +26,9 @@ void main() {
 
     expect(find.text('nimiteim'), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Microsoft'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Sign In'), findsOneWidget);
     expect(find.text('New to Nimiteim?'), findsOneWidget);
   });
@@ -41,7 +45,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    final signIn = find.widgetWithText(FilledButton, 'Sign In');
+    await tester.ensureVisible(signIn);
+    await tester.tap(signIn);
     await tester.pump();
 
     expect(find.text('Enter your email.'), findsOneWidget);
@@ -69,10 +75,33 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+    final signIn = find.widgetWithText(FilledButton, 'Sign In');
+    await tester.ensureVisible(signIn);
+    await tester.tap(signIn);
     await tester.pump();
 
     expect(auth.signInCalls, hasLength(1));
     expect(auth.signInCalls.single['email'], 'james@example.com');
+  });
+
+  testWidgets('LoginPage asks Google to open and does not send a password', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    final container = makeTestContainer(authRepository: auth);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: LoginPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Google'));
+    await tester.pump();
+
+    expect(auth.providerCalls, [AccountProvider.google]);
+    expect(auth.signInCalls, isEmpty);
   });
 }

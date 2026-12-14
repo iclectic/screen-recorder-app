@@ -31,7 +31,8 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 /// Authentication repository backed by Supabase.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  return SupabaseAuthRepository(client: client);
+  final configured = ref.watch(isSupabaseConfiguredProvider);
+  return SupabaseAuthRepository(client: client, configured: configured);
 });
 
 /// Application-wide authentication state.

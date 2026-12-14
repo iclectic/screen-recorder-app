@@ -55,12 +55,41 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in to your Nimiteim account.',
+                  'Use Google, Apple, Microsoft, or your email. Recording works without an account.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 28),
+                _ProviderButton(
+                  label: 'Google',
+                  onPressed: isLoading
+                      ? null
+                      : () => _provider(AccountProvider.google),
+                ),
+                const SizedBox(height: 10),
+                _ProviderButton(
+                  label: 'Apple',
+                  onPressed: isLoading
+                      ? null
+                      : () => _provider(AccountProvider.apple),
+                ),
+                const SizedBox(height: 10),
+                _ProviderButton(
+                  label: 'Microsoft',
+                  onPressed: isLoading
+                      ? null
+                      : () => _provider(AccountProvider.microsoft),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Or use your email',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -141,6 +170,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
+  Future<void> _provider(AccountProvider provider) async {
+    setState(() => _submitted = true);
+    ref.read(authControllerProvider.notifier).clearError();
+    await ref
+        .read(authControllerProvider.notifier)
+        .signInWithProvider(provider);
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitted = true);
@@ -162,6 +199,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final regex = RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,}$');
     if (!regex.hasMatch(email)) return 'Enter a valid email.';
     return null;
+  }
+}
+
+class _ProviderButton extends StatelessWidget {
+  const _ProviderButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(onPressed: onPressed, child: Text(label));
   }
 }
 

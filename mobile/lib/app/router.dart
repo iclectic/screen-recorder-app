@@ -27,20 +27,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isUnknown = auth.status == AuthStatus.unknown;
       final location = state.matchedLocation;
       final isAuthRoute =
-          location == NimiteimRoutes.login ||
-          location == NimiteimRoutes.signUp ||
-          location == NimiteimRoutes.splash;
+          location == NimiteimRoutes.login || location == NimiteimRoutes.signUp;
 
       // While session restoration is in flight, show the splash route.
       if (isUnknown) {
-        return isAuthRoute ? null : NimiteimRoutes.splash;
+        return isAuthRoute || location == NimiteimRoutes.splash
+            ? null
+            : NimiteimRoutes.splash;
       }
 
-      if (!isAuthenticated && !isAuthRoute) {
-        return NimiteimRoutes.login;
+      if (location == NimiteimRoutes.splash) {
+        return NimiteimRoutes.home;
       }
 
-      if (isAuthenticated && isAuthRoute && location != NimiteimRoutes.home) {
+      // A recording does not require an account. Login stays available.
+      if (isAuthenticated && isAuthRoute) {
         return NimiteimRoutes.home;
       }
 

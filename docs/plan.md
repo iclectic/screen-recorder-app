@@ -310,7 +310,7 @@ flowchart TD
 
 These are real, and they are not the next eight phases.
 
-- **Sync.** An account backup of notes the user turns on, encrypted in a way the server cannot read if we claim end-to-end, or plainly described as server-readable if we do not. The local store still works with sync off.
+- **Sync.** An account backup of notes the user turns on. The note is locked on the device with a passphrase before it is sent, and the server stores that locked copy. The local store still works with sync off, and with nobody signed in. A real send needs the Supabase project in `mobile/.env` and the table in `supabase/sealed_notes.sql`.
 - **Share a note.** A link or a file the user creates. Default remains private.
 - **Conference.** An audio room Nimiteim hosts, which is a different promise from "we do not join your meeting." It can exist. It must not be required to record the room you are standing in.
 - **Speaker names.** Diarization, then a person renaming "Speaker 2", then remembering that name on this device.
