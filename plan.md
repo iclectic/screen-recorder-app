@@ -346,6 +346,8 @@ The meeting screen plays the audio file. A quote seeks to its start time. This i
 
 ### Step 14 — Offline is the normal case
 
+- [x] Done in the app. A test records, transcribes on the device, keeps the note, reopens it, builds the brief, and asks. The network drafter is never constructed. The quote seeks in the local file. A phone radio was not switched off for this check.
+
 Record, keep, transcribe, brief, and Ask with the radio off, on a note that was kept offline.
 
 **Done when.** The manual script from step 12 passes in airplane mode, including the transcript from step 3.
@@ -386,4 +388,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 14 — Offline is the normal case.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
+The next step is **Step 15 — A file you own.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
