@@ -372,6 +372,8 @@ Jamie can update a CRM or a doc after the meeting. Our version runs only after t
 
 ### Step 17 — The phone and the computer, still private
 
+- [x] Done in the app. Sync is off on a fresh install. The local store is empty and can record, and the off state makes no upload call. Turning sync on says this build cannot encrypt the note, so the server can read it. Settings does not upload when the switch changes, because this build has no sync server.
+
 A kept note can move to the other device only when the person turns sync on. If we cannot encrypt it so the server cannot read it, the screen says the server can read it. Sync off is the default, and the local store still works.
 
 **Done when.** A fresh install with sync off has an empty store and can record. A test of the off state makes no upload call.
@@ -392,4 +394,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 17 — The phone and the computer, still private.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
+Steps 0 through 17 are in the app. Cold start on a phone, and a measured two-hour recording, are still open on the release bar.
