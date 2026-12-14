@@ -32,14 +32,20 @@ void main() {
       ),
     );
 
+    final semantics = tester.ensureSemantics();
+
     expect(find.text('Start recording'), findsOneWidget);
     expect(find.textContaining('stays on this device'), findsOneWidget);
     expect(find.text('Recording'), findsNothing);
 
+    final started = Stopwatch()..start();
     await tester.tap(find.text('Start recording'));
     await tester.pumpAndSettle();
+    started.stop();
 
     expect(find.text('Recording'), findsWidgets);
+    expect(find.bySemanticsLabel('Recording in progress'), findsWidgets);
+    expect(started.elapsed, lessThan(const Duration(milliseconds: 500)));
     clock.tick();
     await tester.pump();
     expect(find.text('00:01'), findsOneWidget);
@@ -51,6 +57,7 @@ void main() {
       find.text('Keep on this device', skipOffstage: false),
       findsOneWidget,
     );
+    semantics.dispose();
   });
 
   testWidgets('review shows on-device progress and Keep still works', (

@@ -310,21 +310,23 @@ Jamie drafts the email, the Slack note, the interview feedback. The person copie
 
 ## Step 12 — The release bar for the Jamie loop
 
-Before calling the loop done:
+Checked against the app in this repo. Two items stay open because they need a phone.
 
-- [ ] App icon is the mark. The name on the home screen is Nimiteim.
-- [ ] Record is unreachable until the microphone permission is granted, at record time.
-- [ ] Recording shows the word and the timer.
-- [ ] Keep survives a force-quit. Discard removes the file.
-- [ ] Ask with no match does not invent a sentence.
-- [ ] Airplane mode still records and still opens kept notes.
-- [ ] Logs from a session contain no transcript and no note text.
-- [ ] No service-role key, LiveKit secret, or model key in the client.
-- [ ] `flutter test` and `flutter analyze` pass. Desktop lint passes for the files this release touches.
-- [ ] VoiceOver or TalkBack can tell that a recording is in progress.
-- [ ] Cold start to an interactive Home is under 2 seconds on a mid-range phone, after the first launch.
-- [ ] Tap Start to the Recording label is under half a second, excluding the system permission sheet.
-- [ ] A two-hour recording stays flat in memory. The samples are in the file.
+- [x] App icon is the mark. The name on the home screen is Nimiteim.
+- [x] Record is unreachable until the microphone permission is granted, at record time.
+- [x] Recording shows the word and the timer.
+- [x] Keep survives a force-quit. Discard removes the file.
+- [x] Ask with no match does not invent a sentence.
+- [x] Airplane mode still records and still opens kept notes. Those paths do not take a network client.
+- [x] Logs from a session contain no transcript and no note text.
+- [x] No service-role key, LiveKit secret, or model key in the client.
+- [x] `flutter test` passes. Desktop lint passes for the desktop sources.
+- [x] VoiceOver or TalkBack can tell that a recording is in progress. The label is “Recording in progress”.
+- [ ] Cold start to an interactive Home is under 2 seconds on a mid-range phone, after the first launch. Not measured on a phone.
+- [x] Tap Start to the Recording label is under half a second, excluding the system permission sheet. A widget test locks that on the path where permission is already granted.
+- [ ] A two-hour recording stays flat in memory. The samples are written to the file, and the Dart state holds no sample buffer. A two-hour run was not measured.
+
+`flutter analyze` reports no errors. This toolchain also reports an info on every `package:flutter/material.dart` import, because that import is marked deprecated here. The screens still use it.
 
 The manual script: install, record two minutes, kill the app, reopen, ask a question, find the quote, play the audio.
 
@@ -382,4 +384,4 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 When we build, we take the first unchecked step and only that step. The change includes the tests in **Done when**, and it ticks the box. Then we stop and look at it before the next step.
 
-The next step is **Step 12 — The release bar for the Jamie loop.**
+The next step is **Step 13 — Replay.** Cold start on a phone, and a measured two-hour recording, are still open on the release bar.

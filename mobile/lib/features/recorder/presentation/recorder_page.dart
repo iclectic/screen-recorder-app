@@ -182,6 +182,7 @@ class _RecordingBadge extends StatelessWidget {
     return Semantics(
       label: paused ? 'Recording paused' : 'Recording in progress',
       liveRegion: true,
+      excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

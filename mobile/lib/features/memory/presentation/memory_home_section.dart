@@ -214,10 +214,13 @@ class _ConsentOfferState extends ConsumerState<_ConsentOffer> {
 
   @override
   Widget build(BuildContext context) {
-    if (!consentOfferOpen(widget.event, widget.now))
+    if (!consentOfferOpen(widget.event, widget.now)) {
       return const SizedBox.shrink();
+    }
     final note = consentNoteFor(widget.event);
-    if (note == null) return const SizedBox.shrink();
+    if (note == null) {
+      return const SizedBox.shrink();
+    }
     final enabled = ref.watch(calendarControllerProvider).consentEmail;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
