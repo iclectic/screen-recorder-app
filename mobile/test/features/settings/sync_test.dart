@@ -22,9 +22,19 @@ void main() {
     expect(find.textContaining('server can read'), findsNothing);
 
     await tester.tap(find.byType(Switch));
-    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sync passphrase'), findsOneWidget);
+    expect(find.textContaining('does not send it'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    await tester.enterText(find.byType(TextField).at(0), 'correct horse');
+    await tester.enterText(find.byType(TextField).at(1), 'correct horse');
+    await tester.tap(find.text('Lock notes'));
+    await tester.pumpAndSettle();
 
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    expect(find.textContaining('the server can read it'), findsOneWidget);
+    expect(find.textContaining('cannot read it'), findsOneWidget);
+    expect(find.textContaining('server can read'), findsNothing);
   });
 }

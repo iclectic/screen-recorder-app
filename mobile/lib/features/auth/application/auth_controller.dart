@@ -6,6 +6,8 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/models/user_profile.dart';
 import '../data/auth_repository.dart';
 
+export '../data/auth_repository.dart' show AccountProvider;
+
 /// UI-facing authentication state.
 class AuthState {
   const AuthState({this.user, this.status = AuthStatus.unknown, this.error});
@@ -119,6 +121,38 @@ class AuthController extends StateNotifier<AuthState> {
       state = state.copyWith(
         status: AuthStatus.unauthenticated,
         error: 'Could not create your account. Please try again.',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> signInWithProvider(AccountProvider provider) async {
+    state = state.copyWith(clearError: true);
+    try {
+      final result = await _repository.signInWithProvider(provider);
+      if (result.error != null) {
+        state = state.copyWith(
+          status: state.user == null
+              ? AuthStatus.unauthenticated
+              : state.status,
+          error: result.error,
+        );
+        return false;
+      }
+      if (result.user != null) {
+        state = AuthState(user: result.user, status: AuthStatus.authenticated);
+      }
+      return true;
+    } on AuthApiException catch (e) {
+      state = state.copyWith(
+        status: state.user == null ? AuthStatus.unauthenticated : state.status,
+        error: e.message,
+      );
+      return false;
+    } catch (e) {
+      state = state.copyWith(
+        status: state.user == null ? AuthStatus.unauthenticated : state.status,
+        error: 'Something went wrong. Please try again.',
       );
       return false;
     }

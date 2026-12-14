@@ -14,7 +14,9 @@ class FakeAuthRepository implements AuthRepository {
 
   final List<Map<String, String>> signInCalls = [];
   final List<Map<String, String>> signUpCalls = [];
+  final List<AccountProvider> providerCalls = [];
   int signOutCalls = 0;
+  String? providerError;
 
   void emit(UserProfile? user) {
     _currentUser = user;
@@ -66,6 +68,13 @@ class FakeAuthRepository implements AuthRepository {
     final user = UserProfile(id: 'u1', displayName: displayName, email: email);
     _currentUser = user;
     return AuthResult(user: user);
+  }
+
+  @override
+  Future<AuthResult> signInWithProvider(AccountProvider provider) async {
+    providerCalls.add(provider);
+    if (providerError != null) return AuthResult(error: providerError);
+    return const AuthResult(openedProvider: true);
   }
 
   @override

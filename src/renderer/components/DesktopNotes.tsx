@@ -18,7 +18,8 @@ import {
 import type { CaptureSource } from '../../desktop/capture';
 import { renderMeetingMarkdown } from '../../desktop/markdown';
 import { replayFromAskHit } from '../../desktop/replay';
-import { defaultSync, syncNotice } from '../../desktop/sync';
+import { sealDesktopMeeting } from '../../desktop/seal';
+import { defaultSync, publishSealedNotes, syncNotice, validateSyncPassphrase } from '../../desktop/sync';
 import { previewWorkflow, runWorkflow } from '../../desktop/workflow';
 import {
   applySpeakerNames,
@@ -92,6 +93,10 @@ const DesktopNotes: React.FC = () => {
   const savedLength = useRef<{ path: string; byteLength: number } | null>(null);
   const [autoStart, setAutoStart] = useState<AutoStartSettings>(defaultAutoStartSettings());
   const [sync, setSync] = useState(defaultSync());
+  const [passphrase, setPassphrase] = useState('');
+  const [passphraseConfirm, setPassphraseConfirm] = useState('');
+  const [passphraseError, setPassphraseError] = useState<string | null>(null);
+  const passphraseRef = useRef('');
   const [excludedText, setExcludedText] = useState('');
   const [watch, setWatch] = useState<WatchState>(idleWatch());
   const silenceFor = useRef(0);
@@ -226,6 +231,10 @@ const DesktopNotes: React.FC = () => {
     const meeting = keepRecording(session, new Date().toISOString());
     if (!meeting) return;
     const next = [meeting, ...meetings.filter((item) => item.id !== meeting.id)];
+    if (sync.passphraseReady && passphraseRef.current) {
+      const sealed = sealDesktopMeeting(meeting, passphraseRef.current);
+      publishSealedNotes(sync, false, [sealed]);
+    }
     await window.nimiteim?.saveMeetings(next);
     setMeetings(next);
     setOpenId(meeting.id);
@@ -385,11 +394,56 @@ const DesktopNotes: React.FC = () => {
         <input
           type="checkbox"
           checked={sync.enabled}
-          onChange={(event) => setSync({ enabled: event.target.checked })}
+          onChange={(event) => {
+            if (!event.target.checked) {
+              passphraseRef.current = '';
+              setPassphrase('');
+              setPassphraseConfirm('');
+              setPassphraseError(null);
+              setSync(defaultSync());
+              return;
+            }
+            setSync({ enabled: true, passphraseReady: false });
+          }}
         />{' '}
         Sync notes
       </label>
       <p style={{ marginTop: 0, color: '#444' }}>{syncNotice(sync)}</p>
+      {sync.enabled && !sync.passphraseReady ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const error = validateSyncPassphrase(passphrase, passphraseConfirm);
+            setPassphraseError(error);
+            if (error) return;
+            passphraseRef.current = passphrase;
+            setSync({ enabled: true, passphraseReady: true });
+          }}
+          style={{ marginBottom: 16 }}
+        >
+          <input
+            type="password"
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+            placeholder="Sync passphrase"
+            aria-label="Sync passphrase"
+            style={{ display: 'block', marginBottom: 8, padding: 8, width: '100%' }}
+          />
+          <input
+            type="password"
+            value={passphraseConfirm}
+            onChange={(event) => setPassphraseConfirm(event.target.value)}
+            placeholder="Confirm passphrase"
+            aria-label="Confirm passphrase"
+            style={{ display: 'block', marginBottom: 8, padding: 8, width: '100%' }}
+          />
+          {passphraseError ? <p style={{ color: '#9f1239' }}>{passphraseError}</p> : null}
+          <button type="submit">Lock notes</button>
+          <p style={{ color: '#444' }}>
+            The passphrase stays on this computer. A kept note is locked with it, and nothing is sent until you are signed in.
+          </p>
+        </form>
+      ) : null}
       <section style={{ marginBottom: 20 }}>
         <label style={{ display: 'block', marginBottom: 8 }}>
           <input

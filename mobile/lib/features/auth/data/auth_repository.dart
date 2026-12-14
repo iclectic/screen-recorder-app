@@ -1,13 +1,47 @@
 import '../../../core/api/api_exception.dart';
 import '../../../core/models/user_profile.dart';
 
+/// Who the person used to sign in. Email uses a password. The others open
+/// that provider. Recording does not require any of them.
+enum AccountProvider { email, google, apple, microsoft }
+
+extension AccountProviderLabel on AccountProvider {
+  String get label => switch (this) {
+    AccountProvider.email => 'Email',
+    AccountProvider.google => 'Google',
+    AccountProvider.apple => 'Apple',
+    AccountProvider.microsoft => 'Microsoft',
+  };
+}
+
+/// Shown when the public Supabase keys are missing. No provider is contacted.
+const signInNotConfigured =
+    'Sign in is not configured yet. Add the Supabase keys to enable Google, Apple, Microsoft, and email.';
+
 /// The result of an authentication operation.
 class AuthResult {
-  const AuthResult({this.user, this.error});
+  const AuthResult({this.user, this.error, this.openedProvider = false});
   final UserProfile? user;
   final String? error;
 
+  /// The provider's page was opened. The session arrives when they return.
+  final bool openedProvider;
+
   bool get isSuccess => user != null && error == null;
+}
+
+/// Refuses provider sign-in before any network call when the project is missing.
+AuthResult? blockedProviderSignIn({
+  required bool configured,
+  required AccountProvider provider,
+}) {
+  if (!configured) return const AuthResult(error: signInNotConfigured);
+  if (provider == AccountProvider.email) {
+    return const AuthResult(
+      error: 'Use email and a password for this sign in.',
+    );
+  }
+  return null;
 }
 
 /// Abstract authentication contract for Nimiteim.
@@ -35,6 +69,9 @@ abstract class AuthRepository {
     required String password,
     required String displayName,
   });
+
+  /// Opens Google, Apple, or Microsoft. Email is refused here.
+  Future<AuthResult> signInWithProvider(AccountProvider provider);
 
   Future<void> signOut();
 }

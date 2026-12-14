@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nimiteim/core/intelligence/captured_meeting.dart';
 import 'package:nimiteim/core/intelligence/device_sync.dart';
+import 'package:nimiteim/core/intelligence/note_seal.dart';
 import 'package:nimiteim/core/intelligence/note_template.dart';
 import 'package:nimiteim/core/models/meeting_notes.dart';
 import 'package:nimiteim/features/memory/application/meeting_memory.dart';
@@ -47,9 +48,9 @@ void main() {
     },
   );
 
-  test('turning sync on says the server can read the note', () {
+  test('sync on without a passphrase does not upload a readable note', () {
     const on = DeviceSync(enabled: true);
-    expect(on.notice, contains('the server can read it'));
+    expect(on.notice, contains('Set a sync passphrase'));
     var uploads = 0;
     publishKeptNotes(on, [
       CapturedMeeting(
@@ -61,7 +62,41 @@ void main() {
         notes: const MeetingNotes(id: 'm1-notes', meetingId: 'm1'),
       ),
     ], upload: () => uploads++);
-    expect(uploads, 1);
+    expect(uploads, 0);
+  });
+
+  test('a locked note is sent only for a signed-in person', () async {
+    const ready = DeviceSync(enabled: true, passphraseReady: true);
+    expect(ready.notice, contains('cannot read it'));
+    const note = SealedNote(
+      meetingId: 'm1',
+      revision: 1,
+      kdf: syncKdfName,
+      iterations: 1000,
+      salt: 'c2FsdA==',
+      box: 'Y2lwaGVy',
+    );
+    final rows = <Map<String, Object>>[];
+    final skipped = await publishSealedNotes(
+      ready,
+      const [note],
+      signedIn: false,
+      userId: 'user-1',
+      upload: (row) async => rows.add(row),
+    );
+    expect(skipped, SyncSendResult.skipped);
+    expect(rows, isEmpty);
+
+    final sent = await publishSealedNotes(
+      ready,
+      const [note],
+      signedIn: true,
+      userId: 'user-1',
+      upload: (row) async => rows.add(row),
+    );
+    expect(sent, SyncSendResult.sent);
+    expect(rows.single['user_id'], 'user-1');
+    expect(rows.single.keys, isNot(contains('title')));
   });
 }
 

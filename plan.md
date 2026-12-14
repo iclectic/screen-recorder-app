@@ -378,6 +378,14 @@ A kept note can move to the other device only when the person turns sync on. If 
 
 **Done when.** A fresh install with sync off has an empty store and can record. A test of the off state makes no upload call.
 
+### Step 18 — Sign in, then a locked copy
+
+- [x] Done in the app. Google, Apple, Microsoft, and email are on the sign-in screen. Recording still works with no account. Sync stays off until it is turned on. Turning it on asks for a passphrase that never leaves the device. The upload is a locked box: the title, the transcript, and the audio path are not in it. A signed-out device does not send the box. A different note from the other device is kept beside the local one. This build still needs your Supabase project before a real sign-in or send can succeed. The table for the locked copy is `supabase/sealed_notes.sql`.
+
+A person can sign in with Google, Apple, a Microsoft account (Hotmail, Outlook, Live), or an email and password. The note is encrypted on the device with a passphrase before sync. The server stores the locked copy and cannot read it. Losing the passphrase and every device means that copy cannot be opened. The recorder still runs with sync off and with nobody signed in.
+
+**Done when.** A test locks a fixture note and the upload row does not contain the title or the transcript. Sync off makes no upload call. A signed-out send makes no upload call. The locked box matches the same box on the desktop.
+
 ---
 
 ## What we will not do in this plan
